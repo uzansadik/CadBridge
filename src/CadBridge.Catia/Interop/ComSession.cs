@@ -9,6 +9,12 @@ internal sealed class ComSession : IDisposable
 
     private int _compactAt = 256;
 
+    private int _totalTrackedCount;
+
+    private int _compactionCount;
+
+    private int _removedReferenceCount;
+
     private bool _disposed;
 
     internal ComSession()
@@ -48,12 +54,45 @@ internal sealed class ComSession : IDisposable
         _references.Add(
             new WeakReference<IComReference>(reference));
 
+        _totalTrackedCount++;
+
         if (_references.Count >= _compactAt)
         {
             CompactReferences();
         }
 
         return reference;
+    }
+
+    internal CatiaSessionStatistics GetStatistics()
+    {
+        VerifyThread();
+
+        int live = 0;
+        int dead = 0;
+
+        foreach (var weakReference in _references)
+        {
+            if (weakReference.TryGetTarget(out _))
+            {
+                live++;
+            }
+            else
+            {
+                dead++;
+            }
+        }
+
+        return new CatiaSessionStatistics
+        {
+            TrackedReferenceCount = _references.Count,
+            TotalTrackedCount = _totalTrackedCount,
+            LiveReferenceCount = live,
+            DeadReferenceCount = dead,
+            CompactionCount = _compactionCount,
+            RemovedReferenceCount = _removedReferenceCount,
+            IsDisposed = _disposed,
+        };
     }
 
     private void VerifyThread()
@@ -70,8 +109,14 @@ internal sealed class ComSession : IDisposable
 
     private void CompactReferences()
     {
+        int before = _references.Count;
+
         _references.RemoveAll(
             reference => !reference.TryGetTarget(out _));
+
+        _removedReferenceCount += before - _references.Count;
+
+        _compactionCount++;
 
         _compactAt = Math.Max(
             256,

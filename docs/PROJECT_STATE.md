@@ -4,33 +4,47 @@
 
 ## En son nerede kaldık?
 
-Yol haritasının 1. adımı uygulandı. ConsoleSample'a `--benchmark` modu eklendi ve ölçüm 19 Aralık 2026 01:19 (yerel) tarihinde çalışan CATIA V5 B32 oturumunda 1 ısınma ve senaryo başına 10 ölçümle alındı. İki senaryo da aynı ağacı üretti, karşılaştırma geçerli.
+Yol haritasının 1. adımı iki ölçüm turunda tamamlandı. İlk tur 19 Aralık 2026 01:19, ikinci tur 01:46 (yerel) tarihinde çalışan CATIA V5 B32 oturumunda alındı. İkinci tur ayrıca COM çağrı profilini, oturum referans sayaçlarını ve CATIA process belleğini kapsadı.
 
-Ölçüm sonucu: `GetTree` medyanı 12,68 s (senaryo A), 12,99 s (senaryo B). Ağaç 1454 düğüm, 1251 yaprak, 203 ara düğüm, en büyük derinlik 5, en geniş dal 77 çocuk, 338 farklı parça numarası içeriyor. Bağlantı süresi 0,52 ms medyan, yani ağaç okumanın maliyeti ihmal edilebilir. `GetTree` başına 2,32 MB yönetilen bellek ayrıldı. Yönetilen yığın ve istemci özel baytlarında tur tur artan bir yük görünmedi.
+Ölçülen ağaç her iki turda aynıdır: 1454 düğüm, 1251 yaprak, 203 ara düğüm, en büyük derinlik 5, en geniş dal 77 çocuk, 338 farklı parça numarası. Ağaç imzası `172F71CA…C25D3` ve tüm turlarda aynıdır, karşılaştırma geçerli.
 
-Sıradaki iş, 12,7 saniyelik sürenin kaynağını ölçmek. Mevcut kanıt, sürenin büyük kısmının yönetilen tarafın ayırma maliyetinden değil, CATIA içindeki IDispatch işlemlerinden geldiğini gösteriyor; bu bir varsayımdır ve ayrı ölçümle doğrulanmalıdır.
+En önemli bulgu: `GetTree` süresinin **%99,97'si COM çağrılarının içindedir**, yönetilen ağaç kurulumu 4,4 ms'de kalır. En pahalı tek çağrı `Products` (çocuk koleksiyonunu alma) ve tek başına toplam sürenin %46'sını alır. Ölçülen 8722 COM çağrısının tamamı CATIA tarafında işlenir.
 
-Depo 19 Aralık 2026'da `https://github.com/uzansadik/CadBridge` adresine public olarak push edildi. MIT lisansı, `Copyright (c) 2026 Sadık Uzan`. Başlangıç commit'i `3a1b0f4`, dal `main`. Artık sürüm karşılaştırması commit kimliği üzerinden yapılabilir.
+Bellek tarafında her `GetTree` tam olarak **8722 referans** izlemeye alır. Senaryo A'da oturumun referans listesi tur başına 8722 ile büyür, 61060'a kadar çıkar ve sıkıştırma ile temizlenir. Senaryo B'de her tur yeni oturum açıldığı için birikim olmuyor, sayaç sabit 8728'de kalır.
+
+Sıradaki iş, bu bulgulara dayalı olarak 2. adıma geçmek: yaşam döngüsü testleri ve `ComSession.Track` maliyetini düşüren tek seferlik bir optimizasyon.
+
+Depo 19 Aralık 2026'da `https://github.com/uzansadik/CadBridge` adresine public olarak push edildi. MIT lisansı, `Copyright (c) 2026 Sadık Uzan`. Dal `main`. Artık sürüm karşılaştırması commit kimliği üzerinden yapılabilir.
 
 ## Ürün ağacı performans ölçümü
 
+İki ölçüm turu yapıldı. 1. tur yalnızca süre ve bellek ölçtü. 2. tur ayrıca COM çağrı profilini, oturum referans sayaçlarını ve CATIA process belleğini kapsadı.
+
 | Alan | Değer |
 |---|---|
-| Tarih | 19 Aralık 2026, 01:19 yerel saat |
-| Commit | Ölçüm anında git deposu yoktu, rapor `commit` alanı "unavailable (not a git repository)" olarak yazıldı. Ölçülen SDK kaynak kodu bugünkü haliyle aynıdır. Ölçümden sonra yalnızca örnek programın hata yönetimi ve konsol biçimlendirmesi ile paket metadata'sı değişti; ölçülen bölge olan `GetTree` çağrısı değişmedi. Sürüm karşılaştırması için başlangıç commit'i `3a1b0f4` olarak sabitlendi |
+| Tarih | 19 Aralık 2026, 01:19 ve 01:46 yerel saat |
+| Commit | 1. tur: git deposu yoktu, "unavailable (not a git repository)". 2. tur: `6083daf` |
 | SDK | 11.0.101, hedef net10.0-windows, çalışma zamanı .NET 10.0.16 |
 | İşlem mimarisi | X64, RID win-x64 |
 | CATIA | CNEXT.exe, kurulum yolundan çıkarılan sürüm belirteci B32 |
 | Ölçülen belge | CATProduct. Belge adı ve dosya yolu rapora yazılmadı |
-| İzlenen process | Yalnızca istemci (CadBridge.ConsoleSample). CATIA process belleği ölçülmedi |
-| Tur sayısı | Senaryo A ve B için 1 ısınma ve 10 ölçüm |
-| Komut | `CadBridge.ConsoleSample.exe --benchmark` |
-| Rapor | `artifacts/benchmarks/benchmark-2026-12-18T22-19-42Z.json` ve `.csv` |
+| İzlenen process | İstemci (CadBridge.ConsoleSample) ve ayrı sütunlarda CATIA process (CNEXT) |
+| Tur sayısı | Senaryo A ve B için 1 ısınma ve 10 ölçüm. Profil için 1 ısınma ve 3 tur |
+| Komut | `CadBridge.ConsoleSample.exe --benchmark --profile` |
+| Rapor | `artifacts/benchmarks/benchmark-2026-12-18T22-19-42Z.*` ve `benchmark-2026-12-18T22-46-55Z.*` |
 
-| Senaryo | GetTree medyan | min | maks | Ort. | Bağlantı medyan | Tur süresi medyan |
+### Süre karşılaştırması
+
+| Senaryo | Tur | GetTree medyan | min | maks | Ort. | Bağlantı medyan |
 |---|---|---|---|---|---|---|
-| A (tek bağlantı) | 12684 ms | 11834 ms | 18984 ms | 13907 ms | Yok | Yok |
-| B (tur başına bağlantı) | 12988 ms | 11545 ms | 18565 ms | 14049 ms | 0,52 ms | 13004 ms |
+| A (tek bağlantı) | 1 | 12684 ms | 11834 ms | 18984 ms | 13907 ms | Yok |
+| B (tur başına bağlantı) | 1 | 12988 ms | 11545 ms | 18565 ms | 14049 ms | 0,52 ms |
+| A | 2 | 14935 ms | 11084 ms | 27530 ms | 16007 ms | Yok |
+| B | 2 | 18353 ms | 12099 ms | 24887 ms | 17851 ms | 0,54 ms |
+
+İkinci turda süreler daha yüksek ve dağılım daha geniştir. Bu CATIA'nın kendi iş yükünden kaynaklanıyor, istemciden değil. Aynı montajda tur süresi 11,1 s ile 27,5 s arasında değişti. Bu yüzden tek tur sonucu yeterli ölçüm değildir, medyan ve dağılım birlikte raporlanmalıdır.
+
+### Ağaç özeti
 
 | Tur özeti | Değer |
 |---|---|
@@ -41,28 +55,74 @@ Depo 19 Aralık 2026'da `https://github.com/uzansadik/CadBridge` adresine public
 | En geniş dal | 77 çocuk |
 | Farklı parça numarası | 338 |
 | Ağaç imzası (SHA-256) | 172F71CA52E74DDA580813F709C882C872D14832FEBE3F4644CB4559C73C25D3 |
-| `GetTree` başına ayrılan bellek | Medyan 2328924 B (A), 2586968 B (B) |
-| Yönetilen yığın (tur sonu) | 2,0 MB ile 13,8 MB arasında salındı |
-| İstemci özel baytları (tur sonu) | 39,5 MB ile 70,2 MB arasında salındı |
 
-Tüm 20 turun imzası aynıdır. A ve B senaryoları aynı ağacı üretti. Bu nedenle süre karşılaştırması geçerli kabul edildi.
+Tüm 20 turun imzası aynıdır. A ve B senaryoları aynı ağacı üretti. Süre karşılaştırması geçerli kabul edildi.
 
 Ölçüm sınırları raporda `settings.measuredRegion` ve `settings.allocationRegion` alanlarıyla yazılıdır. Süre yalnızca `ProductDocument.GetTree()` çağrısını sarar. Özet hesabı, konsol yazımı ve dosya yazımı ölçülen bölgenin dışındadır. Zorla GC çalıştırılmamıştır. Ağaçlar turdan turra saklanmaz, yalnızca sayısal özet tutulur.
 
-### Beklenmeyen bulgu
+## COM çağrı profili
 
-`GetTree` süresi düğüm başına yaklaşık 8,7 ms ile yüksek. Yönetilen tarafın tur başına ayırdığı 2,32 MB ve 1454 düğümlük ağacın yönetilen maliyeti, 12,7 saniyelik sürenin küçük bir kısmını oluşturur. Düğüm başına yapılan IDispatch çağrı sayısı (Name, ReferenceProduct, PartNumber, Products, Count, Item) düşünüldüğünde maliyetin CATIA tarafında olduğu görünüyor. Bu henüz ölçülmedi; 1. adımın sonraki turunda ayrı ölçülmeli.
+Profil, SDK çıkarıcısıyla **aynı sırada aynı COM çağrılarını** yapan bir gezgin kullanır. Gezgin aynı ağacı üretti, imzası `GetTree` imzasıyla birebir aynı. Ölçüm 3 tur ortalamasıdır.
 
-Bellek tarafında `ComSession.Track` her wrapper için bir `WeakReference` üretip oturum düzeyinde bir listeye ekliyor. 1454 düğümlük ağaçta düğüm başına birden fazla wrapper izlendiği için tur başına on binlerce iz kaydı birikiyor. Bu mekanizma hem ayrılan baytların hem de yönetilen yığının ana kaynağı olabilir. Etkisi ölçülmedi.
+| Çağrı | Tur başına çağrı | Toplam süre | Çağrı başına | Pay |
+|---|---|---|---|---|
+| `Products` | 1454 | 6170 ms | 1,415 ms | %46,39 |
+| `Item` | 1453 | 2005 ms | 0,460 ms | %15,08 |
+| `ReferenceProduct` | 1453 | 1483 ms | 0,340 ms | %11,15 |
+| `Name` | 1454 | 1457 ms | 0,334 ms | %10,95 |
+| `PartNumber` | 1454 | 1175 ms | 0,269 ms | %8,84 |
+| `Count` | 1454 | 1010 ms | 0,231 ms | %7,59 |
 
+| Alan | Değer |
+|---|---|
+| Tur süresi | 13304 ms |
+| COM çağrılarında geçen süre | 13300 ms (%99,97) |
+| Hiçbir çağrının kapsamadığı süre | 4,4 ms (%0,03) |
+| Çağrı sayısı | 8722 |
+
+Sonuç: ağaç kurulumunun ve yönetilen belleğin maliyeti ihmal edilebilir. Sürenin tamamı CATIA'nın IDispatch işlemlerinde. `Products` çağrısı tek başına en pahalısıdır, bu yüzden önce o incelenmelidir.
+
+İlk ve soğuk çalışmada `Item` çağrısı 5,26 ms ortalama ile %33,9 pay almıştı. Sıcak durumda `Products` öne geçti. Fark, CATIA'nın ürün referanslarını diskten yüklediği ilk geçişi gösterir.
+
+## Oturum referans takibi
+
+`ComSession.Track` her izlenen referans için bir `ComReference` ve bir `WeakReference` üretip oturum düzeyinde bir listeye ekler. Sayaçlar `CatiaApplication.SessionStatistics` ve `CatiaObject.SessionStatistics` üzerinden okunur.
+
+| Gösterge | Senaryo A (tek oturum) | Senaryo B (tur başına oturum) |
+|---|---|---|
+| Tur başına eklenen referans | 8722 | 8722 |
+| Tur sonunda izlenen referans | 10218 ile 61060 arasında | 2640 ile 8728 arasında |
+| Birikim | Var, sıkıştırma ile temizleniyor | Yok, sayaç sabit |
+| Sıkıştırma sayısı | 7 ile 11 arasında | 6, sabit |
+| Toplanmış referans sayısı | 42786 ve 42944'e çıktığı turlarda görüldü | 8724 |
+| `GetTree` başına ayrılan bellek | 2,32 MB | 2,59 MB |
+
+Her `GetTree` tam olarak 8722 referans izlemeye alır. Bu sayı COM çağrısı sayısıyla birebir aynıdır, yani düğüm başına 6 referans düşer. Senaryo A'da liste tur başına 8722 ile büyür ve yalnızca GC'nin ölü referansları toplamasından sonra sıkıştırma ile küçülür. Senaryo B'de her tur yeni oturum açıldığı için birikim olmaz.
+
+Sonuç: referans birikimi oturum yaşam süresine bağlı bir maliyettir. Aynı oturumu uzun süre kullanan bir istemci, bellek sızıntısı olmasa bile referans listesi büyüyen bir istemci görür.
+
+## CATIA process belleği
+
+Karar: CATIA process belleği ölçülür ve ayrı sütunlarda tutulur. Process adı tahmin edilmez, canlı oturumun bildirdiği yürütülebilir dosya yolundan türetilir (`CNEXT.exe` → `CNEXT`). Rapor `catiaProcessName`, `catiaProcessMemoryMeasured` ve `catiaProcessUnavailableReason` alanlarını taşır ve izlenen process'i açıkça yazar.
+
+İzlenen process için özel baytlar ve çalışma seti her turun sonunda ayrı sütunlara yazılır. Process çözümlenemezse sütunlar sıfır kalır ve neden raporda belirtilir.
+
+## Belge türü kontrolü
+
+`Document.IsProductDocument()` arayüz denetimi yapar ve CATIA'da `PartDocument` ile `DraftingDocument` de `ProductDocument` türevleri olduğu için tüm CAD belgelerinde doğru sonucu verir. Bu, "bu bir CATProduct montajı mı" sorusunu yanıtlamaz.
+
+SDK'ya `Document.DocumentType` (belge adının uzantısından) ve `Document.IsAssemblyDocument()` eklendi. Ölçüm aracı artık `IsAssemblyDocument()` kullanır ve reddedilen belgede türü mesajda yazar. Mevcut `IsProductDocument()` imzası ve davranışı değiştirilmedi, yalnızca XML açıklamasına bu ayrım eklendi.
+
+`Document` sınıfındaki `Path` özelliği `System.IO.Path` tipini gölgeler. Bu yüzden uzantı ayrıştırmasında tam nitelikli `System.IO.Path.GetExtension` kullanılmalıdır.
 
 ## Dizinler ve ortam
 
 - Proje kökü örneği `C:\Project\CadBridge`. Solution `CadBridge.slnx` olarak mevcut. CLI kaydında SDK 11.0.101, hedef ise net10.0-windows. ConsoleSample için x64 ve STAThread kullanıldı.
-- Çalışma ağacı 19 Aralık 2026'da git deposu olarak başlatıldı ve `https://github.com/uzansadik/CadBridge` adresine **public** olarak push edildi. Lisans MIT, telif `Copyright (c) 2026 Sadık Uzan`. Başlangıç commit'i `3a1b0f4`, dal `main`. Makineye özel `.claude/settings.local.json` kullanıcının global gitignore kuralıyla dışarıda bırakıldı ve yayımlanmadı.
+- Çalışma ağacı 19 Aralık 2026'da git deposu olarak başlatıldı ve `https://github.com/uzansadik/CadBridge` adresine **public** olarak push edildi. Lisans MIT, telif `Copyright (c) 2026 Sadık Uzan`. Dal `main`. Makineye özel `.claude/settings.local.json` kullanıcının global gitignore kuralıyla dışarıda bırakıldı ve yayımlanmadı.
 - `src/CadBridge.Catia/` tek SDK projesi. `Interop/Interfaces/` altında ICom* sözleşmeleri, `Interop/` altında NativeMethods, ComRuntime, ComSession, ComReference<T> ve IComReference bulunuyor.
-- `CatiaApplication.cs`, `CatiaObject.cs`, `Collections/CatiaCollection.cs`, `Documents/{Document,DocumentCollection,ProductDocument}.cs`, `Products/{Product,ProductCollection,ProductTreeNode,ProductTreeSummary,ProductTreeExtractor}.cs` ve `Exceptions/CatiaConnectionException.cs` kullanılan sınıflar.
-- `samples/CadBridge.Catia.ConsoleSample/Benchmark/` altında ölçüm aracı: `BenchmarkOptions`, `BenchmarkCommandLine`, `BenchmarkReport`, `BenchmarkRunner`, `BenchmarkReportWriter` ve `RepositoryLocator`.
+- `CatiaApplication.cs`, `CatiaObject.cs`, `CatiaSessionStatistics.cs`, `Collections/CatiaCollection.cs`, `Documents/{Document,DocumentCollection,ProductDocument}.cs`, `Products/{Product,ProductCollection,ProductTreeNode,ProductTreeSummary,ProductTreeExtractor}.cs` ve `Exceptions/CatiaConnectionException.cs` kullanılan sınıflar.
+- `samples/CadBridge.Catia.ConsoleSample/Benchmark/` altında ölçüm aracı: `BenchmarkOptions`, `BenchmarkCommandLine`, `BenchmarkReport`, `BenchmarkRunner`, `BenchmarkReportWriter`, `RepositoryLocator`, `CallProfiler`, `ProductTreeProfiler` ve `CatiaProcessMonitor`.
+- `src/CadBridge.Catia/CadBridge.Catia.csproj` içinde `InternalsVisibleTo` ile `CadBridge.Catia.UnitTests` projeye açıktır. Bu yalnızca test içindir, public API'yi etkilemez.
 - Yerel NuGet paketi oluştu. Önerilen ilk sürüm 0.1.0-alpha.1. README proje kökünde. XML dokümantasyonu ve .snupkg planlandı. CI, test kapsamı, paket adı müsaitliği ve lisans doğrulanmadı. NuGet.org yayını kaydı yok.
 - CATIA B32 TLB kökü `C:\Program Files\Dassault Systemes\B32\win_b64\code\bin`. INFITF dosyası InfTypeLib.tlb, ProductStructureTypeLib dosyası PSTypeLib.tlb. Windows SDK OleView ile File → View TypeLib kullanılabilir.
 
@@ -96,9 +156,19 @@ Console.WriteLine(summary.UniquePartNumberCount);
 Console.WriteLine(summary.Signature);             // ağacın değişmediğini kanıtlar
 ```
 
+Oturumun referans sayaçları da okunabilir. Bu, uzun ömürlü oturumlarda referans birikimini izlemek için kullanılır.
+
+```csharp
+var statistics = app.SessionStatistics;
+
+Console.WriteLine(statistics.TrackedReferenceCount);
+Console.WriteLine(statistics.DeadReferenceCount);
+Console.WriteLine(statistics.CompactionCount);
+```
+
 ## B32 hızlı başvuru
 
-Aşağıda yalnızca konuşmada sağlanan IDL’den seçilmiş üyeler var. Tablo tam sözleşme veya tüm üyelerin test edildiği anlamına gelmez. DISPID değerleri hexadecimal yazılmıştır.
+Aşağıda yalnızca konuşmada sağlanan IDL'den seçilmiş üyeler var. Tablo tam sözleşme veya tüm üyelerin test edildiği anlamına gelmez. DISPID değerleri hexadecimal yazılmıştır.
 
 | COM tipi | IID | Seçili DISPID değerleri |
 |---|---|---|
@@ -115,18 +185,22 @@ Aşağıda yalnızca konuşmada sağlanan IDL’den seçilmiş üyeler var. Tabl
 
 | Alan | Bilinen sonuç |
 |---|---|
-| Connect ve getter’lar | CATIA V5 B32 üzerinde Caption, FullName, Visible ve pencere değerleri okundu. |
+| Connect ve getter'lar | CATIA V5 B32 üzerinde Caption, FullName, Visible ve pencere değerleri okundu. |
 | Document | ActiveDocument, Name, FullName, Saved, ReadOnly, katman ve filtre okundu. Bazı belgelerde Path boştu. |
 | Collections | İndeks ve isim erişimi, Count, foreach ve LINQ çalıştı. Bir oturumda 249 belge listelendi. 248 CATPart ve 1 CATProduct. |
 | Product Tree | Recursive okuma örneğinde 1.043 satırlık kesitte 915 yaprak, 128 ara düğüm, 250 farklı PartNumber vardı. Tam ağacın sayıları bilinmiyor. Satır, belge, instance ve benzersiz referans sayıları ayrı kavramlardır. |
 | Ölçülen tam ağaç | 19 Aralık 2026 ölçümünde 1454 düğüm, 1251 yaprak, 203 ara düğüm, en büyük derinlik 5, en geniş dal 77 çocuk, 338 farklı parça numarası. 20 turun tamamı aynı SHA-256 imzasını verdi. |
 | Dispose | Konsolda 249 belge görüldü. Dispose sonrası eski Document.Name erişimi ObjectDisposedException ile reddedildi. Yeniden bağlantı başarılı oldu. Bu test bellek sızıntısı olmadığını kanıtlamaz. |
 | Ölçüm aracı | `--benchmark` modu CATIA B32 üzerinde çalıştı. 1 ısınma ve senaryo başına 10 ölçüm. Senaryo A ve B aynı ağacı üretti, karşılaştırma geçerli. |
+| COM çağrı profili | Aynı ağacı üreten gezginle ölçüldü. Sürenin %99,97'si COM çağrılarında. `Products` çağrısı %46,39 ile en pahalısı. |
+| Oturum referans takibi | Her `GetTree` 8722 referans izlemeye alıyor. Senaryo A'da liste 61060'a kadar büyüyor, senaryo B'de birikim yok. |
 | Ölçülen bellek | `GetTree` başına 2,32 MB (A) ve 2,59 MB (B) ayrılan yönetilen bellek. Yönetilen yığın ve istemci özel baytları tur tur artmak yerine salındı. Tek başına sızıntı kanıtı değildir. |
+| CATIA process belleği | CNEXT processi canlı oturumun yürütülebilir yolundan çözümlendi ve ayrı sütunlarda ölçüldü. |
+| Belge türü kontrolü | Açık bir CATPart üzerinde koruma yolu doğru şekilde reddedildi. `IsProductDocument()` bir CATPart için False döndü. `IsAssemblyDocument()` uzantıya göre ayırıyor. |
 | Oturum sonrası CATIA | Ölçüm sonrasında CNEXT.exe çalışmaya devam etti, PID değişmedi. Belgeye yazma veya kapatma çağrısı yapılmadı. |
-| Birim testleri | `tests/CadBridge.Catia.UnitTests` içinde `ProductTreeSummaryTests` ile 7 gerçek test var. Toplam 8 test geçti. Entegrasyon test projesi hâlâ boş şablon. |
-| Açık doğrulamalar | Start, yanlış thread, eşzamanlı iki session, CATIA’nın dışarıdan kapanması, setter’lar, Open/Add/SaveAs/ExportData, montaj değişiklikleri ve diğer CATIA sürümleri. |
-| Açık doğrulamalar (ölçüm) | `GetTree` süresinin kaynağı, `ComSession.Track` ve `WeakReference` birikiminin etkisi, CATIA process belleğinin ölçülmesi, ölçümün aktif olmayan veya CATProduct olmayan belge ile denenmesi, sürüm karşılaştırması için git deposu. |
+| Birim testleri | `tests/CadBridge.Catia.UnitTests` içinde `ProductTreeSummaryTests` ve `ComSessionStatisticsTests` ile 11 gerçek test var. Toplam 12 test geçti. Entegrasyon test projesi hâlâ boş şablon. |
+| Açık doğrulamalar | Start, yanlış thread, eşzamanlı iki session, CATIA'nın dışarıdan kapanması, setter'lar, Open/Add/SaveAs/ExportData, montaj değişiklikleri ve diğer CATIA sürümleri. |
+| Açık doğrulamalar (ölçüm) | `Products` çağrısının CATIA tarafındaki nedeni. `ComSession.Track` maliyetini düşüren optimizasyon. Ölçümün aktif olmayan belge ile denenmesi. CATIA'da bir CATPart etkinleştirildiğinde uçtan uca koruma yolu. |
 
 ## Daha önce çözülen sorunlar
 
@@ -134,6 +208,7 @@ Aşağıda yalnızca konuşmada sağlanan IDL’den seçilmiş üyeler var. Tabl
 - CS0102 için Item metodu ile indexer metadata adlarını ayır.
 - CS1729 ve CS7036 için constructor zincirini birlikte değiştir. ProductDocument üç parametre alır (session, document, productDocument). Çoğu wrapper iki parametre alır (session, com).
 - CS1674 için CatiaApplication IDisposable uygular. CS0121 için CatiaApplication sınıfının yanlışlıkla CatiaCollection.cs içinde de tanımlanmadığını kontrol et.
-- Eski _com alanıyla yeni ComReference<T> desenini karıştırma. Her yeni wrapper aynı session’ı taşımalı.
+- Eski _com alanıyla yeni ComReference<T> desenini karıştırma. Her yeni wrapper aynı session'ı taşımalı.
+- CS1061 için `Document.Path` özelliği `System.IO.Path` tipini gölgeler. Uzantı ayrıştırmasında tam nitelikli ad kullan.
 
 Yeni ölçüm eklerken tarih, commit, ortam, komut, sonuç ve test kapsamını birlikte kaydet. Ham CAD ağacını belgeye yapıştırma.

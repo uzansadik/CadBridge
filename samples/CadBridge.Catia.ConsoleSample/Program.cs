@@ -16,7 +16,7 @@ internal static class Program
             return 0;
         }
 
-        if (BenchmarkCommandLine.IsBenchmarkRequested(args))
+        if (BenchmarkCommandLine.IsMeasurementRequested(args))
         {
             if (!BenchmarkCommandLine.TryParse(
                 args,
@@ -28,6 +28,12 @@ internal static class Program
                 Console.Error.WriteLine(BenchmarkCommandLine.Usage);
 
                 return 2;
+            }
+
+            if (options.RunsDocumentProbe)
+            {
+                return BenchmarkRunner.RunDocumentProbe(
+                    options.ActivatesNonProductDocument);
             }
 
             return BenchmarkRunner.Run(options);

@@ -75,7 +75,10 @@ internal static class BenchmarkReportWriter
             "Scenario,Iteration,TreeDurationMs,ConnectDurationMs," +
             "TotalDurationMs,AllocatedBytes,TotalManagedMemoryBytes," +
             "Gen0Collections,Gen1Collections,Gen2Collections," +
-            "ClientPrivateBytes,TotalNodeCount,LeafNodeCount," +
+            "ClientPrivateBytes,CatiaPrivateBytes,CatiaWorkingSetBytes," +
+            "TrackedReferencesAdded,TrackedReferenceCount," +
+            "DeadReferenceCount,CompactionCount," +
+            "TotalNodeCount,LeafNodeCount," +
             "BranchNodeCount,MaxDepth,MaxChildCount," +
             "UniquePartNumberCount,Signature");
 
@@ -95,6 +98,12 @@ internal static class BenchmarkReportWriter
                     .Append(round.Gen1Collections).Append(',')
                     .Append(round.Gen2Collections).Append(',')
                     .Append(round.ClientPrivateBytes).Append(',')
+                    .Append(round.CatiaPrivateBytes).Append(',')
+                    .Append(round.CatiaWorkingSetBytes).Append(',')
+                    .Append(round.TrackedReferencesAdded).Append(',')
+                    .Append(round.TrackedReferenceCount).Append(',')
+                    .Append(round.DeadReferenceCount).Append(',')
+                    .Append(round.CompactionCount).Append(',')
                     .Append(round.TotalNodeCount).Append(',')
                     .Append(round.LeafNodeCount).Append(',')
                     .Append(round.BranchNodeCount).Append(',')

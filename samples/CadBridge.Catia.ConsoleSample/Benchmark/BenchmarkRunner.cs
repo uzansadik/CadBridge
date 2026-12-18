@@ -32,6 +32,9 @@ internal static class BenchmarkRunner
             $"  Measured rounds  : {options.Iterations}");
 
         Console.WriteLine(
+            $"  Profiled rounds  : {options.ProfileIterations}");
+
+        Console.WriteLine(
             $"  Scenario         : {options.Scenario}");
 
         CatiaApplication application;
@@ -52,38 +55,26 @@ internal static class BenchmarkRunner
 
         using (application)
         {
-            Document document;
+            var productDocument = ResolveProductDocument(
+                application,
+                out string reason);
 
-            try
+            if (productDocument is null)
             {
-                document = application.ActiveDocument;
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine(
-                    "Could not read the active document.");
-
-                Console.Error.WriteLine(Describe(ex));
+                Console.Error.WriteLine(reason);
 
                 return 3;
             }
 
-            if (!document.IsProductDocument())
-            {
-                Console.Error.WriteLine(
-                    "The active document is not a CATProduct. " +
-                    "Open the assembly to measure and run again.");
-
-                return 3;
-            }
-
-            var productDocument = document.AsProductDocument();
-
-            bool failed = false;
+            using var catiaProcess = CatiaProcessMonitor.Resolve(
+                SafeRead(() => application.FullName));
 
             var report = new BenchmarkReport
             {
-                Environment = BuildEnvironment(application),
+                Environment = BuildEnvironment(
+                    application,
+                    catiaProcess,
+                    productDocument.DocumentType),
                 Settings = new BenchmarkSettings
                 {
                     WarmupIterations = options.WarmupIterations,
@@ -100,23 +91,50 @@ internal static class BenchmarkRunner
                 },
             };
 
-            if (options.RunsScenarioA)
+            bool failed = false;
+
+            if (options.RunsBenchmark)
             {
-                failed = !TryRunScenario(
-                    () => RunScenarioA(productDocument, options),
-                    report,
-                    "A");
+                if (options.RunsScenarioA)
+                {
+                    failed = !TryRunScenario(
+                        () => RunScenarioA(
+                            productDocument,
+                            options,
+                            catiaProcess),
+                        report,
+                        "A");
+                }
+
+                if (options.RunsScenarioB)
+                {
+                    failed |= !TryRunScenario(
+                        () => RunScenarioB(options, catiaProcess),
+                        report,
+                        "B");
+                }
+
+                report.Consistency = BuildConsistency(report);
+            }
+            else
+            {
+                report.Consistency = new BenchmarkConsistency
+                {
+                    SignaturesMatchAcrossRounds = false,
+                    ScenarioTreesMatch = false,
+                    ComparisonValid = false,
+                    DistinctSignatureCount = 0,
+                    Note = "No timing scenario ran. " +
+                          "The timing comparison was not evaluated.",
+                };
             }
 
-            if (options.RunsScenarioB)
+            if (options.RunsProfile)
             {
-                failed |= !TryRunScenario(
-                    () => RunScenarioB(options),
-                    report,
-                    "B");
+                report.Profile = RunProfile(
+                    productDocument,
+                    options);
             }
-
-            report.Consistency = BuildConsistency(report);
 
             var paths = BenchmarkReportWriter.Write(
                 report,
@@ -129,8 +147,328 @@ internal static class BenchmarkRunner
                 return 6;
             }
 
-            return report.Consistency.ComparisonValid ? 0 : 5;
+            if (options.RunsBenchmark
+                && !report.Consistency.ComparisonValid)
+            {
+                return 5;
+            }
+
+            return 0;
         }
+    }
+
+    /// <summary>
+    /// Probes the active document guard paths.
+    /// The guard logic is always checked against an open non product
+    /// document without changing the CATIA session.
+    /// When <paramref name="activate"/> is true the non product document
+    /// is activated temporarily so that the active document guard runs
+    /// end to end. The original active document is restored afterwards.
+    /// </summary>
+    internal static int RunDocumentProbe(bool activate)
+    {
+        Console.WriteLine(
+            "CadBridge.Catia document guard probe");
+
+        CatiaApplication application;
+
+        try
+        {
+            application = CatiaApplication.Connect();
+        }
+        catch (CatiaConnectionException ex)
+        {
+            Console.Error.WriteLine(
+                "Could not connect to a running CATIA session.");
+
+            Console.Error.WriteLine(Describe(ex));
+
+            return 4;
+        }
+
+        using (application)
+        {
+            Document original;
+
+            try
+            {
+                original = application.ActiveDocument;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(
+                    "There is no active document.");
+
+                Console.WriteLine(Describe(ex));
+
+                Console.WriteLine(
+                    "PROBE PASSED: the guard rejects a missing " +
+                    "active document.");
+
+                return 0;
+            }
+
+            Console.WriteLine(
+                $"  Active document      : {original.Name}");
+
+            Console.WriteLine(
+                $"  Document type        : {original.DocumentType}");
+
+            Console.WriteLine(
+                $"  Is product document  : {original.IsProductDocument()}");
+
+            Console.WriteLine(
+                $"  Is assembly document : {original.IsAssemblyDocument()}");
+
+            Document? nonProduct = null;
+
+            foreach (var candidate in application.Documents)
+            {
+                if (!candidate.IsAssemblyDocument())
+                {
+                    nonProduct = candidate;
+
+                    break;
+                }
+            }
+
+            if (nonProduct is null)
+            {
+                Console.WriteLine(
+                    "No non product document is open. " +
+                    "The guard path could not be probed.");
+
+                return 7;
+            }
+
+            Console.WriteLine(
+                $"  Non product document : {nonProduct.Name}");
+
+            Console.WriteLine(
+                $"  Non product type     : {nonProduct.DocumentType}");
+
+            Console.WriteLine(
+                $"  Non product answers IsProductDocument: " +
+                $"{nonProduct.IsProductDocument()}");
+
+            var guarded = ResolveProductDocument(
+                nonProduct,
+                out string reason);
+
+            if (guarded is not null)
+            {
+                Console.Error.WriteLine(
+                    "PROBE FAILED: the guard accepted a " +
+                    "non CATProduct document.");
+
+                return 7;
+            }
+
+            Console.WriteLine($"  Guard response       : {reason}");
+
+            Console.WriteLine(
+                "PROBE PASSED: the guard rejects a non CATProduct " +
+                "document.");
+
+            if (!activate)
+            {
+                return 0;
+            }
+
+            try
+            {
+                nonProduct.Activate();
+
+                var active = application.ActiveDocument;
+
+                Console.WriteLine(
+                    $"  Active document now  : {active.Name} " +
+                    $"({active.DocumentType})");
+
+                if (active.IsAssemblyDocument())
+                {
+                    Console.WriteLine(
+                        "  NOTE: Activate() did not change the active " +
+                        "document. The open documents have no window.");
+
+                    return ProbeWithTemporaryDocument(application, original);
+                }
+
+                var resolved = ResolveProductDocument(
+                    application,
+                    out string activeReason);
+
+                if (resolved is not null)
+                {
+                    Console.Error.WriteLine(
+                        "PROBE FAILED: the active document guard " +
+                        $"accepted '{active.Name}' " +
+                        $"(type {active.DocumentType}).");
+
+                    return 7;
+                }
+
+                Console.WriteLine(
+                    $"  Active document guard: {activeReason}");
+
+                Console.WriteLine(
+                    "PROBE PASSED: the active document guard rejects " +
+                    "a non CATProduct document.");
+
+                return 0;
+            }
+            finally
+            {
+                original.Activate();
+
+                Console.WriteLine(
+                    $"  Restored active document: {original.Name}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Resolves the active document as a product document.
+    /// Returns null and a reason when the active document is not usable.
+    /// </summary>
+    internal static ProductDocument? ResolveProductDocument(
+        CatiaApplication application,
+        out string reason)
+    {
+        Document document;
+
+        try
+        {
+            document = application.ActiveDocument;
+        }
+        catch (Exception ex)
+        {
+            reason =
+                "There is no active document. " +
+                "Open the assembly to measure and run again. " +
+                Describe(ex);
+
+            return null;
+        }
+
+        return ResolveProductDocument(document, out reason);
+    }
+
+    /// <summary>
+    /// Creates a temporary non product document so that the active
+    /// document guard runs end to end, then removes it again.
+    /// The document is never saved and CATIA stays open.
+    /// </summary>
+    private static int ProbeWithTemporaryDocument(
+        CatiaApplication application,
+        Document original)
+    {
+        Document? temporary = null;
+
+        bool alerts = application.DisplayFileAlerts;
+
+        try
+        {
+            temporary = application.Documents.Add("Part");
+
+            Console.WriteLine(
+                $"  Temporary document   : {temporary.Name} " +
+                $"({temporary.DocumentType})");
+
+            var active = application.ActiveDocument;
+
+            Console.WriteLine(
+                $"  Active document now  : {active.Name} " +
+                $"({active.DocumentType})");
+
+            var resolved = ResolveProductDocument(
+                application,
+                out string reason);
+
+            if (resolved is not null)
+            {
+                Console.Error.WriteLine(
+                    "PROBE FAILED: the active document guard " +
+                    $"accepted '{active.Name}'.");
+
+                return 7;
+            }
+
+            Console.WriteLine($"  Guard response       : {reason}");
+
+            Console.WriteLine(
+                "PROBE PASSED: the active document guard rejects " +
+                "a non CATProduct document.");
+
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine(
+                "The temporary document could not be created.");
+
+            Console.Error.WriteLine(Describe(ex));
+
+            return 8;
+        }
+        finally
+        {
+            if (temporary is not null)
+            {
+                try
+                {
+                    application.DisplayFileAlerts = false;
+
+                    temporary.Close();
+
+                    Console.WriteLine(
+                        $"  Closed the temporary document: {temporary.Name}");
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine(
+                        "The temporary document could not be closed.");
+
+                    Console.Error.WriteLine(Describe(ex));
+                }
+                finally
+                {
+                    application.DisplayFileAlerts = alerts;
+                }
+            }
+
+            try
+            {
+                original.Activate();
+            }
+            catch (Exception)
+            {
+                // The original document stays active when it was closed.
+            }
+        }
+    }
+
+    /// <summary>
+    /// Applies the document type guard to a document.
+    /// Returns null and a reason when the document is not usable.
+    /// </summary>
+    internal static ProductDocument? ResolveProductDocument(
+        Document document,
+        out string reason)
+    {
+        if (!document.IsAssemblyDocument())
+        {
+            reason =
+                $"The active document is not a CATProduct " +
+                $"(type '{document.DocumentType}'). " +
+                "Open the assembly to measure and run again.";
+
+            return null;
+        }
+
+        reason = string.Empty;
+
+        return document.AsProductDocument();
     }
 
     private static bool TryRunScenario(
@@ -157,7 +495,8 @@ internal static class BenchmarkRunner
 
     private static BenchmarkScenarioResult RunScenarioA(
         ProductDocument document,
-        BenchmarkOptions options)
+        BenchmarkOptions options,
+        CatiaProcessMonitor catiaProcess)
     {
         var result = new BenchmarkScenarioResult
         {
@@ -184,7 +523,8 @@ internal static class BenchmarkRunner
             var round = MeasureRound(
                 document,
                 iteration,
-                stopwatch);
+                stopwatch,
+                catiaProcess);
 
             result.Rounds.Add(round);
 
@@ -197,7 +537,8 @@ internal static class BenchmarkRunner
     }
 
     private static BenchmarkScenarioResult RunScenarioB(
-        BenchmarkOptions options)
+        BenchmarkOptions options,
+        CatiaProcessMonitor catiaProcess)
     {
         var result = new BenchmarkScenarioResult
         {
@@ -244,7 +585,11 @@ internal static class BenchmarkRunner
                 var document = application.ActiveDocument
                     .AsProductDocument();
 
-                round = MeasureRound(document, iteration, stopwatch);
+                round = MeasureRound(
+                    document,
+                    iteration,
+                    stopwatch,
+                    catiaProcess);
 
                 round.ConnectDurationMs =
                     connectStopwatch.Elapsed.TotalMilliseconds;
@@ -268,8 +613,11 @@ internal static class BenchmarkRunner
     private static BenchmarkRound MeasureRound(
         ProductDocument document,
         int iteration,
-        Stopwatch stopwatch)
+        Stopwatch stopwatch,
+        CatiaProcessMonitor catiaProcess)
     {
+        var statisticsBefore = document.SessionStatistics;
+
         long allocatedBefore =
             GC.GetAllocatedBytesForCurrentThread();
 
@@ -288,6 +636,8 @@ internal static class BenchmarkRunner
 
         tree = null;
 
+        var statisticsAfter = document.SessionStatistics;
+
         return new BenchmarkRound
         {
             Iteration = iteration,
@@ -298,6 +648,15 @@ internal static class BenchmarkRunner
             Gen1Collections = GC.CollectionCount(1),
             Gen2Collections = GC.CollectionCount(2),
             ClientPrivateBytes = GetClientPrivateBytes(),
+            CatiaPrivateBytes = catiaProcess.GetPrivateBytes(),
+            CatiaWorkingSetBytes = catiaProcess.GetWorkingSetBytes(),
+            TrackedReferencesAdded =
+                statisticsAfter.TotalTrackedCount
+                - statisticsBefore.TotalTrackedCount,
+            TrackedReferenceCount =
+                statisticsAfter.TrackedReferenceCount,
+            DeadReferenceCount = statisticsAfter.DeadReferenceCount,
+            CompactionCount = statisticsAfter.CompactionCount,
             TotalNodeCount = summary.TotalNodeCount,
             LeafNodeCount = summary.LeafNodeCount,
             BranchNodeCount = summary.BranchNodeCount,
@@ -305,6 +664,104 @@ internal static class BenchmarkRunner
             MaxChildCount = summary.MaxChildCount,
             UniquePartNumberCount = summary.UniquePartNumberCount,
             Signature = summary.Signature,
+        };
+    }
+
+    private static BenchmarkProfile RunProfile(
+        ProductDocument document,
+        BenchmarkOptions options)
+    {
+        Console.WriteLine();
+        Console.WriteLine(
+            "Profiling the COM calls of the product tree.");
+
+        for (int i = 0; i < options.WarmupIterations; i++)
+        {
+            var warmup = ProductTreeProfiler.Profile(
+                document.Product);
+
+            _ = warmup.Summary;
+        }
+
+        var profiler = new CallProfiler();
+
+        var signatures = new List<string>();
+
+        int nodeCount = 0;
+        double totalDuration = 0;
+
+        for (int round = 1;
+            round <= options.ProfileIterations;
+            round++)
+        {
+            var result = ProductTreeProfiler.Profile(
+                document.Product,
+                profiler);
+
+            signatures.Add(result.Summary.Signature);
+
+            nodeCount = result.NodeCount;
+
+            totalDuration += result.DurationMs;
+
+            Console.WriteLine(
+                string.Format(
+                    CultureInfo.InvariantCulture,
+                    "  round {0} traversal {1:F2} ms | calls {2} | " +
+                    "call time {3:F2} ms | other {4:F2} ms",
+                    round,
+                    result.DurationMs,
+                    profiler.CallCount,
+                    result.CallDurationMs,
+                    result.UnattributedDurationMs));
+        }
+
+        double rounds = options.ProfileIterations;
+
+        var entries = profiler.ToEntries();
+
+        foreach (var entry in entries)
+        {
+            entry.CallCount = (long)Math.Round(
+                entry.CallCount / rounds,
+                MidpointRounding.AwayFromZero);
+
+            entry.TotalDurationMs /= rounds;
+
+            entry.AverageDurationMs /= rounds;
+        }
+
+        double duration = totalDuration / rounds;
+
+        double callDuration = profiler.TotalDurationMs / rounds;
+
+        bool signaturesMatch = signatures
+            .Distinct(StringComparer.Ordinal)
+            .Count() == 1;
+
+        return new BenchmarkProfile
+        {
+            Rounds = options.ProfileIterations,
+            NodeCount = nodeCount,
+            DurationMs = duration,
+            CallDurationMs = callDuration,
+            UnattributedDurationMs = duration - callDuration,
+            CallCount = (long)Math.Round(
+                profiler.CallCount / rounds,
+                MidpointRounding.AwayFromZero),
+            Entries = entries,
+            Signature = signatures.Count > 0
+                ? signatures[0]
+                : string.Empty,
+            Method =
+                "The traversal uses the public API and performs the " +
+                "same COM calls in the same order as the SDK " +
+                "extractor. The signature " +
+                (signaturesMatch
+                    ? "is identical in every round."
+                    : "differs between rounds.") +
+                " The reported durations are averages of " +
+                options.ProfileIterations + " rounds.",
         };
     }
 
@@ -424,7 +881,9 @@ internal static class BenchmarkRunner
     }
 
     private static BenchmarkEnvironment BuildEnvironment(
-        CatiaApplication application)
+        CatiaApplication application,
+        CatiaProcessMonitor catiaProcess,
+        string activeDocumentType)
     {
         string path = string.Empty;
 
@@ -435,17 +894,6 @@ internal static class BenchmarkRunner
         catch (Exception)
         {
             // The environment stays usable without the install path.
-        }
-
-        string executable = string.Empty;
-
-        try
-        {
-            executable = Path.GetFileName(application.FullName);
-        }
-        catch (Exception)
-        {
-            // The environment stays usable without the executable name.
         }
 
         return new BenchmarkEnvironment
@@ -467,10 +915,14 @@ internal static class BenchmarkRunner
             OSDescription = RuntimeInformation.OSDescription,
             CatiaCaption = SafeRead(() => application.Caption),
             CatiaRelease = ExtractRelease(path),
-            CatiaExecutableName = executable,
-            ActiveDocumentType = "CATProduct",
+            CatiaExecutableName = SafeRead(
+                () => Path.GetFileName(application.FullName)),
+            ActiveDocumentType = activeDocumentType,
             MonitoredProcess = ClientProcessName,
-            CatiaProcessMemoryMeasured = false,
+            CatiaProcessName = catiaProcess.ProcessName,
+            CatiaProcessMemoryMeasured = catiaProcess.IsAvailable,
+            CatiaProcessUnavailableReason =
+                catiaProcess.UnavailableReason,
         };
     }
 
@@ -601,7 +1053,8 @@ internal static class BenchmarkRunner
                 CultureInfo.InvariantCulture,
                 "  [{0}] {1,-2} tree {2,9:F2} ms | alloc {3,10} B | " +
                 "nodes {4,6} | leaves {5,6} | depth {6,3} | " +
-                "managed {7,12} B | private {8,12} B",
+                "managed {7,12} B | private {8,12} B | " +
+                "catia {9,12} B | refs {10,6} | dead {11,6}",
                 scenario.Name,
                 round.Iteration,
                 round.TreeDurationMs,
@@ -610,7 +1063,10 @@ internal static class BenchmarkRunner
                 round.LeafNodeCount,
                 round.MaxDepth,
                 round.TotalManagedMemoryBytes,
-                round.ClientPrivateBytes));
+                round.ClientPrivateBytes,
+                round.CatiaPrivateBytes,
+                round.TrackedReferenceCount,
+                round.DeadReferenceCount));
     }
 
     private static void WriteSummary(
@@ -637,8 +1093,8 @@ internal static class BenchmarkRunner
         WriteValue(
             "CATIA process memory measured",
             report.Environment.CatiaProcessMemoryMeasured
-                ? "yes"
-                : "no (client process only)");
+                ? $"yes ({report.Environment.CatiaProcessName})"
+                : $"no ({report.Environment.CatiaProcessUnavailableReason})");
 
         foreach (var scenario in report.Scenarios)
         {
@@ -663,6 +1119,57 @@ internal static class BenchmarkRunner
                 WriteValue(
                     "Total round ms",
                     Format(scenario.TotalDuration));
+            }
+
+            var last = scenario.Rounds.LastOrDefault();
+
+            if (last is not null)
+            {
+                WriteValue(
+                    "Tracked refs (last round)",
+                    $"{last.TrackedReferenceCount} " +
+                    $"(+{last.TrackedReferencesAdded} per round, " +
+                    $"{last.DeadReferenceCount} collected, " +
+                    $"{last.CompactionCount} compactions)");
+            }
+        }
+
+        if (report.Profile is not null)
+        {
+            var profile = report.Profile;
+
+            Console.WriteLine();
+            Console.WriteLine(
+                "COM call profile");
+
+            WriteValue("Profiled rounds", profile.Rounds.ToString(
+                CultureInfo.InvariantCulture));
+            WriteValue("Nodes per round", profile.NodeCount.ToString(
+                CultureInfo.InvariantCulture));
+            WriteValue(
+                "Traversal ms",
+                profile.DurationMs.ToString("F2", CultureInfo.InvariantCulture));
+            WriteValue(
+                "COM call ms",
+                profile.CallDurationMs.ToString("F2", CultureInfo.InvariantCulture));
+            WriteValue(
+                "Other ms",
+                profile.UnattributedDurationMs.ToString("F2", CultureInfo.InvariantCulture));
+            WriteValue("Calls per round", profile.CallCount.ToString(
+                CultureInfo.InvariantCulture));
+
+            foreach (var entry in profile.Entries)
+            {
+                WriteValue(
+                    "  " + entry.Operation,
+                    string.Format(
+                        CultureInfo.InvariantCulture,
+                        "{0,8} calls | {1,10:F2} ms | {2,8:F3} ms avg | " +
+                        "{3,6:F2} %",
+                        entry.CallCount,
+                        entry.TotalDurationMs,
+                        entry.AverageDurationMs,
+                        entry.Percent));
             }
         }
 

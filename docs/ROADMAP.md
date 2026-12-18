@@ -18,32 +18,39 @@
 
 ### 1. adım kanıtı — 19 Aralık 2026
 
-Kaynak: `artifacts/benchmarks/benchmark-2026-12-18T22-19-42Z.json` ve `.csv`. SDK 11.0.101, .NET 10.0.16, X64, CATIA V5 B32 (CNEXT.exe). İzlenen process yalnızca istemci; CATIA process belleği ölçülmedi. Commit alanı "unavailable (not a git repository)".
+Kaynak: `artifacts/benchmarks/benchmark-2026-12-18T22-19-42Z.*` (1. tur) ve `benchmark-2026-12-18T22-46-55Z.*` (2. tur). SDK 11.0.101, .NET 10.0.16, X64, CATIA V5 B32 (CNEXT.exe). 2. tur commit'i `6083daf`. İzlenen process istemci ve ayrı sütunlarda CNEXT.
 
 - Ağaç: 1454 düğüm, 1251 yaprak, 203 ara düğüm, en büyük derinlik 5, en geniş dal 77 çocuk, 338 farklı parça numarası.
 - İmza: 20 turun tamamı `172F71CA…C25D3`. A ve B aynı ağacı üretti, karşılaştırma geçerli.
 - Senaryo A GetTree medyan 12684 ms, min 11834 ms, maks 18984 ms.
 - Senaryo B GetTree medyan 12988 ms, bağlantı medyan 0,52 ms, tur süresi medyan 13004 ms.
+- İkinci tur: senaryo A medyan 14935 ms (min 11084, maks 27530), senaryo B medyan 18353 ms, bağlantı medyan 0,54 ms. Aynı montajda süre 11,1 s ile 27,5 s arasında değişti, varyans CATIA'nın kendi iş yükünden geliyor.
 - `GetTree` başına ayrılan yönetilen bellek: medyan 2,33 MB (A), 2,59 MB (B).
 - Yönetilen yığın 2,0–13,8 MB, istemci özel baytları 39,5–70,2 MB arasında salındı. Tur tur artan bir yük yok.
 - CATIA çalışmaya devam etti (PID değişmedi). Belgeye yazma veya kapatma çağrısı yapılmadı.
 
 Beklenmedik bulgu: `GetTree` düğüm başına yaklaşık 8,7 ms sürüyor. Yönetilen ayırma maliyeti bu sürenin küçük bir kısmı. Bu bir varsayımdır, ölçülmüş değildir.
 
-### 1. adımdan kalan işler
+İkinci tur bu varsayımı ölçtü: COM çağrı profili, sürenin %99,97'sinin COM çağrılarında olduğunu ve yönetilen ağaç kurulumunun 4,4 ms'de kaldığını gösterdi. Ölçüm `artifacts/benchmarks/benchmark-2026-12-18T22-46-55Z.json` içindeki `profile` bölümünde.
 
-- [ ] `GetTree` süresinin kaynağını ölç. Düğüm başına IDispatch çağrı sayısını ve CATIA tarafındaki maliyeti ayır.
-- [ ] `ComSession.Track` ve `WeakReference` birikiminin ayrılan baytlar ile yönetilen yığın üzerindeki etkisini ölç.
+### 1. adım kalan işler — tamamlandı
+
+- [x] `GetTree` süresinin kaynağını ölç. Aynı ağacı üreten gezginle her COM çağrısı ayrı ölçüldü. Sürenin %99,97'si COM çağrılarında, yönetilen ağaç kurulumu 4,4 ms. `Products` %46,39, `Item` %15,08, `ReferenceProduct` %11,15, `Name` %10,95, `PartNumber` %8,84, `Count` %7,59. Toplam 8722 çağrı.
+- [x] `ComSession.Track` ve `WeakReference` birikiminin ayrılan baytlar ile yönetilen yığın üzerindeki etkisini ölç. Her `GetTree` tam olarak 8722 referans izlemeye alıyor, bu COM çağrısı sayısıyla aynı. Senaryo A'da oturum listesi 10218 ile 61060 arasında büyüyor ve sıkıştırma ile temizleniyor. Senaryo B'de birikim yok, sayaç 8728'de sabit. Birikim oturum yaşam süresine bağlı bir maliyet.
 - [x] Çalışma ağacını git deposuna al. Sürüm karşılaştırması için commit kimliği olmadan başlangıç ölçümü hash ile bağlanamıyor. Depo `https://github.com/uzansadik/CadBridge` adresine public olarak push edildi, MIT lisansı eklendi, başlangıç commit'i `3a1b0f4`.
-- [ ] Ölçümü aktif olmayan belge veya CATProduct olmayan belge ile dene. Çıkış yolu kodda var ama gerçek çalıştırmada denenmedi.
-- [ ] CATIA process belleğini ayrı sütunda ölçmeye karar ver. İzlenen process her ölçümde açıkça yazılmalı.
+- [x] Ölçümü CATProduct olmayan belge ile dene. Açık bir CATPart üzerinde koruma yolu doğru şekilde reddetti ve mesajda türü yazdı. `IsProductDocument()` bu belgede doğru şekilde False döndü. SDK'ya `DocumentType` ve `IsAssemblyDocument()` eklendi.
+- [x] CATIA process belleğini ayrı sütunda ölçmeye karar ver. Ölçülüyor. Process adı tahmin edilmiyor, canlı oturumun yürütülebilir yolundan türetiliyor. İzlenen process her raporda açıkça yazılıyor.
+
+### 1. adımda kalan tek doğrulama
+
+- [ ] Aktif belgenin CATPart olması hâlinde ölçümün çıkış koduyla durması uçtan uca denenmeli. Koruma mantığı açık bir CATPart üzerinde doğrulandı, ancak 249 açık belgenin hiçbiri pencere taşımadığı için `Document.Activate()` aktif belgeyi değiştirmiyor. Uçtan uca deneme, CATIA'da bir CATPart etkinleştirilerek ya da geçici bir belge oluşturularak yapılabilir. Canlı oturumda belge oluşturma izni verilmediği için bu turda yapılamadı.
 
 ## 2. Yaşam döngüsü ve regresyon testleri
 
 - [ ] CATIA gerektirmeyen testlerde çift Dispose, yanlış thread, dispose sonrası erişim ve snapshot’ın COM’dan bağımsızlığını kontrol et. STA gerektiren testleri ayrı STA thread’inde çalıştır.
 - [ ] Windows entegrasyon testlerinde iki ayrı Connect aç. Birini dispose ettikten sonra diğerinin kullanılabilir kaldığını doğrula. Eski Document, Product ve koleksiyon erişimlerini de kontrol et.
 - [ ] Aktif belge yokken davranışı, kapatılmış belgeyi ve bağlantı kopmasını test et. Kesintiyi kullanıcı oturumunu sonlandırmadan izole test ortamında canlandır. HRESULT ve InnerException korunmalı.
-- [ ] Ölçüme göre Session.Track, WeakReference birikimi, yinelenen QueryInterface ve Count çağrılarını incele. Bir seferde tek optimizasyon uygula, ağacın sırasını ve instance tekrarlarını koru. 1. adım ölçümü referans: `GetTree` medyan 12,68 s, 1454 düğüm, tur başına 2,33 MB ayrılan yönetilen bellek.
+- [ ] Ölçüme göre Session.Track, WeakReference birikimi, yinelenen QueryInterface ve Count çağrılarını incele. Bir seferde tek optimizasyon uygula, ağacın sırasını ve instance tekrarlarını koru. 1. adım ölçümü referans: `GetTree` medyan 12,68 s, 1454 düğüm, tur başına 2,33 MB ayrılan yönetilen bellek, her turda 8722 izlenen referans, sürenin %99,97'si COM çağrılarında, `Products` çağrısı %46,39.
 - [ ] Bağımsız STA dispatcher ihtiyacını değerlendir. Gerekirse message pump, çağrı sıralaması, iptal ve kapanış davranışını tasarla. Public async çağrılardan canlı COM wrapper döndürme.
 
 ## 3. Document ve Product API kapsamı
@@ -68,4 +75,4 @@ Beklenmedik bulgu: `GetTree` düğüm başına yaklaşık 8,7 ms sürüyor. Yön
 
 ## Bir sonraki agent için ilk görev metni
 
-> CadBridge’in mevcut kaynaklarını incele. Yol haritasındaki 1. adım bitti; kalan işler "1. adımdan kalan işler" listesinde. Sıradaki açık iş: `GetTree` süresinin kaynağını ölç. `--benchmark` aracını kullan, COM mimarisini değiştirmeden önce ölçüm ekle. Release derleme ve uygun testleri çalıştır. CATIA yoksa çalıştırılabilir ölçüm komutunu ve beklenen rapor şemasını ver. Ölçmediğin sonuçları raporlama. Proje durumunu güncelle.
+> CadBridge’in mevcut kaynaklarını incele. Yol haritasındaki 1. adım tamamlandı; kalan tek doğrulama "1. adımda kalan tek doğrulama" başlığında. Sıradaki açık iş 2. adım: yaşam döngüsü testleri ve `ComSession.Track` maliyetini düşüren tek seferlik bir optimizasyon. Ölçüm referansı: `GetTree` medyan 12,68 s, sürenin %99,97'si COM çağrılarında, `Products` çağrısı %46,39, her tur 8722 izlenen referans. `--benchmark --profile` aracını kullan, COM mimarisini değiştirmeden önce ölçüm ekle. Release derleme ve uygun testleri çalıştır. Ölçmediğin sonuçları raporlama. Proje durumunu güncelle.

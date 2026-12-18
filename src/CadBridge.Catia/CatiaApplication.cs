@@ -88,6 +88,14 @@ public sealed class CatiaApplication : IDisposable
         new DocumentCollection(_session, Com.Documents);
 
     /// <summary>
+    /// Gets diagnostic counters of the session.
+    /// The counters describe how many COM references
+    /// the session tracks and how many of them are still alive.
+    /// </summary>
+    public CatiaSessionStatistics SessionStatistics =>
+        _session.GetStatistics();
+
+    /// <summary>
     /// Gets the full path of the CATIA executable.
     /// </summary>
     public string FullName => Com.FullName;

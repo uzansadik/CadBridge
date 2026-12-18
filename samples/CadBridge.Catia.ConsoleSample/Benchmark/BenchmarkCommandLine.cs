@@ -10,12 +10,21 @@ internal static class BenchmarkCommandLine
     internal const string Usage =
         "Usage: CadBridge.ConsoleSample --benchmark [options]\n" +
         "\n" +
+        "Modes:\n" +
+        "  -b, --benchmark        Runs the timing and memory benchmark.\n" +
+        "      --profile          Profiles the duration of every COM call.\n" +
+        "      --probe-documents  Probes the active document guard paths.\n" +
+        "      --activate         Lets the probe activate a non product\n" +
+        "                         document. It changes the active document\n" +
+        "                         of CATIA briefly and restores it.\n" +
+        "\n" +
         "Options:\n" +
-        "  -i, --iterations <n>  Measured rounds per scenario (default: 10).\n" +
-        "  -w, --warmup <n>      Warm up rounds per scenario (default: 1).\n" +
-        "  -o, --output <dir>    Report directory (default: <repo>/artifacts/benchmarks).\n" +
-        "  -s, --scenario <id>   Scenario to run: a, b or all (default: all).\n" +
-        "  -h, --help            Shows this help text.\n" +
+        "  -i, --iterations <n>        Measured rounds per scenario (default: 10).\n" +
+        "  -w, --warmup <n>            Warm up rounds per scenario (default: 1).\n" +
+        "      --profile-iterations <n> Profiled rounds (default: 3).\n" +
+        "  -o, --output <dir>          Report directory (default: <repo>/artifacts/benchmarks).\n" +
+        "  -s, --scenario <id>         Scenario to run: a, b or all (default: all).\n" +
+        "  -h, --help                  Shows this help text.\n" +
         "\n" +
         "The benchmark only reads the active CATIA document.\n" +
         "It never writes documents and never closes CATIA.";
@@ -30,12 +39,13 @@ internal static class BenchmarkCommandLine
     }
 
     /// <summary>
-    /// Determines whether the benchmark mode was requested.
+    /// Determines whether any measurement mode was requested.
     /// </summary>
-    internal static bool IsBenchmarkRequested(string[] args)
+    internal static bool IsMeasurementRequested(string[] args)
     {
         return args.Any(argument =>
-            argument is "--benchmark" or "-b");
+            argument is "--benchmark" or "-b" or "--profile"
+                or "--probe-documents");
     }
 
     /// <summary>
@@ -51,8 +61,14 @@ internal static class BenchmarkCommandLine
 
         int iterations = 10;
         int warmup = 1;
+        int profileIterations = 3;
         string? output = null;
         string scenario = "all";
+
+        bool runsBenchmark = false;
+        bool runsProfile = false;
+        bool runsDocumentProbe = false;
+        bool activatesNonProductDocument = false;
 
         for (int index = 0; index < args.Length; index++)
         {
@@ -64,6 +80,19 @@ internal static class BenchmarkCommandLine
             {
                 case "--benchmark":
                 case "-b":
+                    runsBenchmark = true;
+                    break;
+
+                case "--profile":
+                    runsProfile = true;
+                    break;
+
+                case "--probe-documents":
+                    runsDocumentProbe = true;
+                    break;
+
+                case "--activate":
+                    activatesNonProductDocument = true;
                     break;
 
                 case "--iterations":
@@ -101,6 +130,25 @@ internal static class BenchmarkCommandLine
                     if (warmup < 0)
                     {
                         error = "--warmup cannot be negative.";
+                        return false;
+                    }
+
+                    break;
+
+                case "--profile-iterations":
+                    if (!TryReadInt(
+                        args,
+                        ref index,
+                        inlineValue,
+                        out profileIterations))
+                    {
+                        error = "Invalid value for --profile-iterations.";
+                        return false;
+                    }
+
+                    if (profileIterations < 1)
+                    {
+                        error = "--profile-iterations must be at least 1.";
                         return false;
                     }
 
@@ -152,10 +200,15 @@ internal static class BenchmarkCommandLine
         {
             Iterations = iterations,
             WarmupIterations = warmup,
+            ProfileIterations = profileIterations,
             OutputDirectory = output is null
                 ? DefaultOutputDirectory()
                 : Path.GetFullPath(output),
             Scenario = scenario,
+            RunsBenchmark = runsBenchmark,
+            RunsProfile = runsProfile,
+            RunsDocumentProbe = runsDocumentProbe,
+            ActivatesNonProductDocument = activatesNonProductDocument,
         };
 
         return true;

@@ -36,6 +36,10 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="CadBridge.Catia.UnitTests" />
+    </ItemGroup>
+
+    <ItemGroup>
         <None Include="../../README.md"
               Pack="true"
               PackagePath="/" />

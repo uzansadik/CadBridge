@@ -109,11 +109,48 @@ public class Document: CatiaObject
     }
 
     /// <summary>
+    /// Gets the CATIA document type of this document,
+    /// for example <c>CATProduct</c> or <c>CATPart</c>.
+    /// The type is taken from the extension of the document name.
+    /// It is empty when the document has no extension.
+    /// </summary>
+    public string DocumentType
+    {
+        get
+        {
+            // The Path property of this class hides System.IO.Path.
+            string extension = System.IO.Path.GetExtension(Name);
+
+            return extension.Length > 1
+                ? extension[1..]
+                : string.Empty;
+        }
+    }
+
+    /// <summary>
     /// Determines whether this document is a product document.
     /// </summary>
+    /// <remarks>
+    /// CATIA derives <c>PartDocument</c> and <c>DraftingDocument</c>
+    /// from <c>ProductDocument</c>. A part document therefore also
+    /// answers true to this check.
+    /// Use <see cref="IsAssemblyDocument"/> to test for a CATProduct
+    /// assembly document.
+    /// </remarks>
     public bool IsProductDocument()
     {
         return Com  is IComProductDocument;
+    }
+
+    /// <summary>
+    /// Determines whether this document is a CATProduct assembly document.
+    /// </summary>
+    public bool IsAssemblyDocument()
+    {
+        return string.Equals(
+            DocumentType,
+            "CATProduct",
+            StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

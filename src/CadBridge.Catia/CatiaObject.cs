@@ -25,4 +25,10 @@ public abstract class CatiaObject
     /// Gets the name of the CATIA object.
     /// </summary>
     public string Name => _reference.Value.Name;
+
+    /// <summary>
+    /// Gets diagnostic counters of the session that owns this object.
+    /// </summary>
+    public CatiaSessionStatistics SessionStatistics =>
+        Session.GetStatistics();
 }

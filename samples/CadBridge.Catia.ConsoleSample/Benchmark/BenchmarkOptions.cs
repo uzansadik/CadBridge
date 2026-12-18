@@ -16,6 +16,11 @@ internal sealed class BenchmarkOptions
     internal int Iterations { get; init; } = 10;
 
     /// <summary>
+    /// Gets the number of profiled rounds.
+    /// </summary>
+    internal int ProfileIterations { get; init; } = 3;
+
+    /// <summary>
     /// Gets the directory the report files are written to.
     /// </summary>
     internal string OutputDirectory { get; init; } = string.Empty;
@@ -24,6 +29,28 @@ internal sealed class BenchmarkOptions
     /// Gets the scenarios to run. Either "a", "b" or "all".
     /// </summary>
     internal string Scenario { get; init; } = "all";
+
+    /// <summary>
+    /// Gets whether the timing benchmark runs.
+    /// </summary>
+    internal bool RunsBenchmark { get; init; }
+
+    /// <summary>
+    /// Gets whether the per COM call profile runs.
+    /// </summary>
+    internal bool RunsProfile { get; init; }
+
+    /// <summary>
+    /// Gets whether the document guard probe runs.
+    /// </summary>
+    internal bool RunsDocumentProbe { get; init; }
+
+    /// <summary>
+    /// Gets whether the probe activates a non product document.
+    /// It changes the active document of the CATIA session for a
+    /// moment and restores it afterwards.
+    /// </summary>
+    internal bool ActivatesNonProductDocument { get; init; }
 
     /// <summary>
     /// Gets whether the single connection scenario runs.

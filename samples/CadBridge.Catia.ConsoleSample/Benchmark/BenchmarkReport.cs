@@ -26,6 +26,12 @@ internal sealed class BenchmarkReport
     public List<BenchmarkScenarioResult> Scenarios { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the per COM call profile.
+    /// It is null when the profile mode did not run.
+    /// </summary>
+    public BenchmarkProfile? Profile { get; set; }
+
+    /// <summary>
     /// Gets or sets the consistency verdict of the measured trees.
     /// </summary>
     public BenchmarkConsistency Consistency { get; set; } = new();
@@ -102,15 +108,108 @@ internal sealed class BenchmarkEnvironment
     public string ActiveDocumentType { get; set; } = string.Empty;
 
     /// <summary>
-    /// Gets or sets the process the memory columns belong to.
+    /// Gets or sets the process the client memory columns belong to.
     /// </summary>
     public string MonitoredProcess { get; set; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets the observed CATIA process name.
+    /// </summary>
+    public string CatiaProcessName { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets whether CATIA process memory was measured.
-    /// It is false because the CATIA process is not observed by this tool.
     /// </summary>
     public bool CatiaProcessMemoryMeasured { get; set; }
+
+    /// <summary>
+    /// Gets or sets the reason the CATIA process is not observed.
+    /// </summary>
+    public string CatiaProcessUnavailableReason { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Represents the per COM call profile of a product tree traversal.
+/// </summary>
+internal sealed class BenchmarkProfile
+{
+    /// <summary>
+    /// Gets or sets the number of profiled rounds.
+    /// </summary>
+    public int Rounds { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number of visited nodes in one round.
+    /// </summary>
+    public int NodeCount { get; set; }
+
+    /// <summary>
+    /// Gets or sets the average wall clock duration of one traversal.
+    /// </summary>
+    public double DurationMs { get; set; }
+
+    /// <summary>
+    /// Gets or sets the average duration covered by COM calls.
+    /// </summary>
+    public double CallDurationMs { get; set; }
+
+    /// <summary>
+    /// Gets or sets the average duration that no COM call covers.
+    /// It contains the managed tree construction.
+    /// </summary>
+    public double UnattributedDurationMs { get; set; }
+
+    /// <summary>
+    /// Gets or sets the total number of COM calls in one round.
+    /// </summary>
+    public long CallCount { get; set; }
+
+    /// <summary>
+    /// Gets or sets the per operation entries.
+    /// </summary>
+    public List<ProfileEntry> Entries { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the tree signature of the profiled traversal.
+    /// It must match the signature of the GetTree runs.
+    /// </summary>
+    public string Signature { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets a note about the profile method.
+    /// </summary>
+    public string Method { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Represents the duration of one kind of COM call.
+/// </summary>
+internal sealed class ProfileEntry
+{
+    /// <summary>
+    /// Gets or sets the operation name.
+    /// </summary>
+    public string Operation { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the number of calls in one round.
+    /// </summary>
+    public long CallCount { get; set; }
+
+    /// <summary>
+    /// Gets or sets the total duration of the calls in one round.
+    /// </summary>
+    public double TotalDurationMs { get; set; }
+
+    /// <summary>
+    /// Gets or sets the average duration of one call.
+    /// </summary>
+    public double AverageDurationMs { get; set; }
+
+    /// <summary>
+    /// Gets or sets the share of the measured call duration.
+    /// </summary>
+    public double Percent { get; set; }
 }
 
 /// <summary>
@@ -249,6 +348,42 @@ internal sealed class BenchmarkRound
     /// Gets or sets the private bytes of the client process after the round.
     /// </summary>
     public long ClientPrivateBytes { get; set; }
+
+    /// <summary>
+    /// Gets or sets the private bytes of the CATIA process after the round.
+    /// It is zero when the CATIA process is not observed.
+    /// </summary>
+    public long CatiaPrivateBytes { get; set; }
+
+    /// <summary>
+    /// Gets or sets the working set of the CATIA process after the round.
+    /// It is zero when the CATIA process is not observed.
+    /// </summary>
+    public long CatiaWorkingSetBytes { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number of COM references the session tracked
+    /// during the measured call.
+    /// </summary>
+    public int TrackedReferencesAdded { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number of COM references the session tracks
+    /// after the round.
+    /// </summary>
+    public int TrackedReferenceCount { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number of collected references that are still
+    /// waiting for the next compaction after the round.
+    /// </summary>
+    public int DeadReferenceCount { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number of compactions the session performed
+    /// after the round.
+    /// </summary>
+    public int CompactionCount { get; set; }
 
     /// <summary>
     /// Gets or sets the total node count of the produced tree.

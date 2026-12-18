@@ -53,7 +53,7 @@ Beklenmedik bulgu: `GetTree` düğüm başına yaklaşık 8,7 ms sürüyor. Yön
 - [x] Windows entegrasyon testlerinde iki ayrı Connect aç. Birini dispose ettikten sonra diğerinin kullanılabilir kaldığını doğrula. Eski Document, Product ve koleksiyon erişimlerini de kontrol et. `CatiaSessionIntegrationTests` içinde 5 test var, 19 Aralık 2026'da canlı CATIA B32 oturumuna karşı 5/5 geçti (18 s). Bir session dispose edildiğinde diğeri çalışmaya devam ediyor, eski Document, Product ve koleksiyon erişimleri ObjectDisposedException ile reddediliyor, snapshot oturum sonrası okunabiliyor.
 - [x] Aktif belge yokken davranışı, kapatılmış belgeyi ve bağlantı kopmasını test et. Kesintiyi kullanıcı oturumunu sonlandırmadan izole test ortamında canlandır. HRESULT ve InnerException korunmalı. `ComFailureScenarioTests` içinde 7 test var. Kesinti, `Fakes/` altındaki yönetilen sahte COM nesnesiyle canlandırıldı, kullanıcı oturumuna hiç dokunulmadı. Aktif belge yokken davranışı düzeltildi: `ActiveDocument` artık `ArgumentNullException` yerine "There is no active CATIA document." mesajlı `InvalidOperationException` veriyor. Kapatılmış belgede `RPC_E_DISCONNECTED` (0x80010108) korunuyor. Bağlantı kopmasında HRESULT ve asıl exception korunuyor. Bir nesnenin başarısız olması oturumun geri kalanını bozmuyor ve oturum yine dispose edilebiliyor. Ek olarak gerçek CATIA'dan gelen COM hatasının HRESULT'i korunduğu entegrasyon testinde doğrulandı.
 - [x] Ölçüme göre Session.Track, WeakReference birikimi, yinelenen QueryInterface ve Count çağrılarını incele. Bir seferde tek optimizasyon uygula, ağacın sırasını ve instance tekrarlarını koru. `77d09b8` commit'i: her wrapper aynı COM nesnesini iki kez izliyordu, bir kez genel AnyObject görünümü olarak bir kez kendi arayüzü olarak. Referans artık nesneyi bir kez tutuyor, türetilmiş sınıflar kendi arayüzlerine izlenen değerin cast'iyle ulaşıyor. Her izlenen referans bir ComReference, bir WeakReference ve bir GC handle maliyetinde olduğu için tur başına izlenen referans 8722'den 4361'e indi, yani yarıya ve GC handle sayısı da yarıya düştü. Ayrılan yönetilen bellek senaryo A'da 2.362.056 B'den 2.172.632 B'ye (%8,0), senaryo B'de 2.586.968 B'den 2.270.136 B'ye (%12,2) indi. Ağaç imzası birebir aynı kaldı, COM çağrı sayısı 8722 olarak değişmedi. Duvar saat süresi değişimi gürültü sınırında, çünkü aynı montajda tur süresi 11,5 s ile 30,2 s arasında salınıyor; kazanç tahmin edilemez.
-- [ ] Bağımsız STA dispatcher ihtiyacını değerlendir. Gerekirse message pump, çağrı sıralaması, iptal ve kapanış davranışını tasarla. Public async çağrılardan canlı COM wrapper döndürme.
+- [x] Bağımsız STA dispatcher ihtiyacını değerlendir. Gerekirse message pump, çağrı sıralaması, iptal ve kapanış davranışını tasarla. Public async çağrılardan canlı COM wrapper döndürme. Karar: **A seçeneği**, yani mevcut senkron sözleşme korunuyor, SDK dispatcher sağlamıyor. Gerekçe ve yeniden değerlendirme koşulu aşağıda.
 
 ### Dispatcher değerlendirmesi — 19 Aralık 2026
 
@@ -81,10 +81,13 @@ Seçenekler:
 | D. Dış dispatcher kütüphanesi | Chisel veya benzeri hazır çözüm | Yeni paket bağımlılığı, net10.0 uyumu belirsiz |
 | E. Her method için async karşılık | İdantik async API | API yüzeyi ikiye katlanıyor, canlı wrapper kuralıyla çelişiyor |
 
-Öneri: önce B, gerekirse C. B, web servis senaryosunu küçük bir API yüzeyiyle karşılar, mevcut senkron sözleşmeye dokunmaz ve iptal ile kapanış karmaşıklığı üretmez. C ancak oturumun birden çok çağrı arasında yaşaması gerekiyorsa anlamlıdır. D ve E önerilmiyor.
+Karar: **A.** Ölçüm async'nin asıl kazancının çağrıyı beklemekten çok thread'i bloklamamak olduğunu gösteriyor: Connect 0,52 ms, ağaç okuması 12–20 s. Bir dispatcher bu maliyeti ortadan kaldırmıyor, yalnızca taşıma katmanı ekliyor. B ve C'nin getireceği iptal ve kapanış kuralları ise COM çağrısı bitene kadar beklenemediği için yarı çalışır durumda kalıyor. SDK'nın genel amaçlı bir kütüphane olarak kalması ve tüketicinin kendi STA thread'ini kurması tercih edildi.
 
-- [ ] Seçenek B'yi uygula: `CatiaSta.RunAsync` ve iptal sözleşmesi.
-- [ ] Seçenek C gerekiyorsa: çağrı sıralaması, kuyruk, iptal ve kapanış davranışını tasarla.
+Bu karar A seçeneğinin sınırlarını da belirler: SDK async API sağlamaz, dolayısıyla public async çağrıdan canlı COM wrapper dönme riski de ortaya çıkmaz.
+
+Yeniden değerlendirme koşulu: bir tüketicinin web servis veya worker servisi bağlamında SDK'yı kullanması gerekirse ve kendi STA thread'ini kurmak istemiyorsa, o zaman B veya C uygulanmalıdır. O zamana kadar taşıma katmanı eklenmeyecektir.
+
+Tüketiciler için önerilen desen, README'de gösterilmiştir: işi kendi STA thread'inde çalıştırıp yönetilen snapshot'ı thread dışında okumak.
 
 ## 3. Document ve Product API kapsamı
 

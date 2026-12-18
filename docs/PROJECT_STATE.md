@@ -12,7 +12,19 @@ En önemli bulgu: `GetTree` süresinin **%99,97'si COM çağrılarının içinde
 
 Bellek tarafında her `GetTree` tam olarak **8722 referans** izlemeye alır. Senaryo A'da oturumun referans listesi tur başına 8722 ile büyür, 61060'a kadar çıkar ve sıkıştırma ile temizlenir. Senaryo B'de her tur yeni oturum açıldığı için birikim olmuyor, sayaç sabit 8728'de kalır.
 
-Sıradaki iş, 2. adımın kalan maddesi: bağımsız STA dispatcher ihtiyacının değerlendirilmesi.
+Sıradaki iş, 3. adım: Document ve Product API kapsamı.
+
+## Dispatcher kararı
+
+19 Aralık 2026'da değerlendirildi, **A seçeneği** benimsendi: mevcut senkron sözleşme korunuyor, SDK dispatcher sağlamıyor.
+
+Gerekçe: ölçüm, async'nin asıl kazancının çağrıyı beklemekten çok thread'i bloklamamak olduğunu gösteriyor. Connect medyanı 0,52 ms, ağaç okuması 12–20 s. Dispatcher bu maliyeti ortadan kaldırmıyor, yalnızca taşıma katmanı ekliyor. B ve C'nin getireceği iptal ve kapanış kuralları da COM çağrısı bitene kadar beklenemediği için yarı çalışır durumda kalıyor.
+
+Bu karar bir yan fayda da getiriyor: SDK async API sağlamadığı için public async çağrıdan canlı COM wrapper dönme riski ortaya çıkmıyor.
+
+Tüketiciler için önerilen desen README'ye eklendi: işi kendi STA thread'inde çalıştırıp yönetilen snapshot'ı thread dışında okumak.
+
+Yeniden değerlendirme koşulu: bir tüketicinin web servis veya worker servisi bağlamında SDK'yı kullanması gerekirse ve kendi STA thread'ini kurmak istemiyorsa, o zaman tek seferlik async çalıştırıcı (B) veya yaşayan oturumlu dispatcher (C) uygulanmalıdır.
 
 ## ComSession.Track optimizasyonu
 

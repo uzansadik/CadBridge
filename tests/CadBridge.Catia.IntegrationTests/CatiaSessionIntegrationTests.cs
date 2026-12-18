@@ -1,4 +1,5 @@
 using System.Runtime.ExceptionServices;
+using System.Runtime.InteropServices;
 using CadBridge.Catia.Documents;
 using CadBridge.Catia.Products;
 
@@ -161,6 +162,32 @@ public class CatiaSessionIntegrationTests
 
             thread.Join(TimeSpan.FromSeconds(30));
         }
+    }
+
+    [Fact]
+    public void AnIndexBelowOne_IsRejectedByTheSdk()
+    {
+        RunOnStaThread(() =>
+        {
+            using var application = CatiaApplication.Connect();
+
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => _ = application.Documents.Item(0));
+        });
+    }
+
+    [Fact]
+    public void AnOutOfRangeIndex_KeepsTheComHResult()
+    {
+        RunOnStaThread(() =>
+        {
+            using var application = CatiaApplication.Connect();
+
+            var exception = Assert.ThrowsAny<COMException>(
+                () => _ = application.Documents.Item(999999));
+
+            Assert.NotEqual(0, exception.HResult);
+        });
     }
 
     private static void RequireAssembly(Document document)

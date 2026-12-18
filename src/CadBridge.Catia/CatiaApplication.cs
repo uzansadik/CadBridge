@@ -27,6 +27,13 @@ public sealed class CatiaApplication : IDisposable
         _reference = session.Track(com);
     }
 
+    internal static CatiaApplication Create(
+        ComSession session,
+        IComApplication com)
+    {
+        return new CatiaApplication(session, com);
+    }
+
     /// <summary>
     /// Connects to an existing CATIA application session.
     /// </summary>
@@ -78,14 +85,46 @@ public sealed class CatiaApplication : IDisposable
     /// <summary>
     /// Gets the active CATIA document.
     /// </summary>
-    public Document ActiveDocument =>
-        new Document(_session, Com.ActiveDocument);
+    /// <exception cref="InvalidOperationException">
+    /// CATIA has no active document.
+    /// </exception>
+    public Document ActiveDocument
+    {
+        get
+        {
+            IComDocument document = Com.ActiveDocument;
+
+            if (document is null)
+            {
+                throw new InvalidOperationException(
+                    "There is no active CATIA document.");
+            }
+
+            return new Document(_session, document);
+        }
+    }
 
     /// <summary>
     /// Gets the collection of CATIA documents.
     /// </summary>
-    public DocumentCollection Documents =>
-        new DocumentCollection(_session, Com.Documents);
+    /// <exception cref="InvalidOperationException">
+    /// CATIA did not return a document collection.
+    /// </exception>
+    public DocumentCollection Documents
+    {
+        get
+        {
+            IComDocuments documents = Com.Documents;
+
+            if (documents is null)
+            {
+                throw new InvalidOperationException(
+                    "CATIA did not return a document collection.");
+            }
+
+            return new DocumentCollection(_session, documents);
+        }
+    }
 
     /// <summary>
     /// Gets diagnostic counters of the session.

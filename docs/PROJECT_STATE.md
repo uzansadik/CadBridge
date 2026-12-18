@@ -12,7 +12,7 @@ En önemli bulgu: `GetTree` süresinin **%99,97'si COM çağrılarının içinde
 
 Bellek tarafında her `GetTree` tam olarak **8722 referans** izlemeye alır. Senaryo A'da oturumun referans listesi tur başına 8722 ile büyür, 61060'a kadar çıkar ve sıkıştırma ile temizlenir. Senaryo B'de her tur yeni oturum açıldığı için birikim olmuyor, sayaç sabit 8728'de kalır.
 
-Sıradaki iş, bu bulgulara dayalı olarak 2. adımın kalan iki maddesi: `ComSession.Track` maliyetini düşüren tek seferlik bir optimizasyon ve bağlantı kopması senaryolarının izole ortamda tamamlanması.
+Sıradaki iş, 2. adımın kalan iki maddesi: `ComSession.Track` maliyetini düşüren tek seferlik bir optimizasyon ve bağımsız STA dispatcher ihtiyacının değerlendirilmesi.
 
 Depo 19 Aralık 2026'da `https://github.com/uzansadik/CadBridge` adresine public olarak push edildi. MIT lisansı, `Copyright (c) 2026 Sadık Uzan`. Dal `main`. Artık sürüm karşılaştırması commit kimliği üzerinden yapılabilir.
 
@@ -50,6 +50,26 @@ Testler CATIA gerektirmiyor. `ComSession` ve `ComReference` içleriden erişileb
 | Başka thread'den erişim | InvalidOperationException |
 
 Entegrasyon testleri bir CATProduct açıkken çalışır. Ön koşul sağlanmazsa test açık bir mesajla başarısız olur, çünkü xunit v2 çalışma anında test atlamayı desteklemez.
+
+## Bağlantı kopması senaryoları
+
+Kesinti, `tests/CadBridge.Catia.UnitTests/Fakes/` altındaki yönetilen sahte COM nesnesiyle canlandırıldı. Kullanıcının canlı CATIA oturumuna hiç dokunulmadı.
+
+| Senaryo | Sonuç |
+|---|---|
+| Aktif belge yok | `InvalidOperationException` ve "There is no active CATIA document." mesajı |
+| Belge koleksiyonu yok | `InvalidOperationException` ve "CATIA did not return a document collection." mesajı |
+| Kapatılmış belge | `RPC_E_DISCONNECTED` (0x80010108) korunuyor |
+| Bağlantı kopması | HRESULT ve asıl exception korunuyor |
+| Bir nesne başarısız | Oturumun geri kalanı çalışmaya devam ediyor |
+| Hata sonrası dispose | Oturum yine düzgün dispose ediliyor |
+| Bağlantı hatası sarmalama | `CatiaConnectionException` asıl exception'ı InnerException'da koruyor |
+
+SDK değişikliği: `CatiaApplication.ActiveDocument` ve `Documents` daha önce COM nesnesi null döndüğünde `ArgumentNullException` fırlatıyordu. Artık durumu açıklayan bir `InvalidOperationException` veriyorlar. Bu bir hata yolu davranış değişikliğidir, imzalar değişmemiştir.
+
+Ek olarak gerçek CATIA'dan gelen COM hatasının HRESULT'i korunduğu entegrasyon testinde doğrulandı. `Documents.Item(999999)` gerçek bir COM hatası üretir ve HRESULT değişmeden yukarı çıkar. `Documents.Item(0)` ise SDK'nın yönetilen sınır kontrolüyle `ArgumentOutOfRangeException` ile reddedilir.
+
+CATIA'nın kendisinin çökmesi gibi gerçek bir sunucu ölümü canlı oturumda üretilemez, bu yüzden o kaynağın HRESULT'i ölçülmedi. SDK'nın sözleşmesi, sunucunun hatasını değiştirmeden iletmesi ve oturumu kullanılamaz hâle getirmemesidir; bu izole ortamda doğrulandı.
 
 ## Ürün ağacı performans ölçümü
 
@@ -239,8 +259,8 @@ Aşağıda yalnızca konuşmada sağlanan IDL'den seçilmiş üyeler var. Tablo 
 | Belge türü kontrolü | Açık bir CATPart üzerinde koruma yolu doğru şekilde reddedildi. `IsProductDocument()` bir CATPart için False döndü. `IsAssemblyDocument()` uzantıya göre ayırıyor. |
 | Uçtan uca koruma yolu | CATIA'da aktif belge bir CATPart yapıldığında ölçüm "The active document is not a CATProduct (type 'CATPart')" mesajıyla çıkış kodu 3 ile durdu. Hiçbir rapor yazılmadı, hiçbir belge değişmedi. |
 | Oturum sonrası CATIA | Ölçüm sonrasında CNEXT.exe çalışmaya devam etti, PID değişmedi. Belgeye yazma veya kapatma çağrısı yapılmadı. |
-| Birim testleri | `tests/CadBridge.Catia.UnitTests` içinde `ProductTreeSummaryTests`, `ComSessionStatisticsTests` ve `CatiaLifecycleTests` ile 19 gerçek test var. Toplam 20 test geçti. CATIA gerekmiyor. |
-| Entegrasyon testleri | `tests/CadBridge.Catia.IntegrationTests` içinde `CatiaSessionIntegrationTests` ile 5 test var. 19 Aralık 2026'da canlı CATIA B32 oturumuna karşı 5/5 geçti (18 s). |
+| Birim testleri | `tests/CadBridge.Catia.UnitTests` içinde `ProductTreeSummaryTests`, `ComSessionStatisticsTests`, `CatiaLifecycleTests` ve `ComFailureScenarioTests` ile 26 gerçek test var. Toplam 27 test geçti. CATIA gerekmiyor. |
+| Entegrasyon testleri | `tests/CadBridge.Catia.IntegrationTests` içinde `CatiaSessionIntegrationTests` ile 7 test var. 19 Aralık 2026'da canlı CATIA B32 oturumuna karşı 7/7 geçti (21 s). |
 | Açık doğrulamalar | Start, yanlış thread, eşzamanlı iki session, CATIA'nın dışarıdan kapanması, setter'lar, Open/Add/SaveAs/ExportData, montaj değişiklikleri ve diğer CATIA sürümleri. |
 | Açık doğrulamalar (ölçüm) | `Products` çağrısının CATIA tarafındaki nedeni. `ComSession.Track` maliyetini düşüren optimizasyon. Aktif belgenin hiç bulunmadığı durum. |
 

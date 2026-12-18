@@ -12,7 +12,28 @@ En önemli bulgu: `GetTree` süresinin **%99,97'si COM çağrılarının içinde
 
 Bellek tarafında her `GetTree` tam olarak **8722 referans** izlemeye alır. Senaryo A'da oturumun referans listesi tur başına 8722 ile büyür, 61060'a kadar çıkar ve sıkıştırma ile temizlenir. Senaryo B'de her tur yeni oturum açıldığı için birikim olmuyor, sayaç sabit 8728'de kalır.
 
-Sıradaki iş, 2. adımın kalan iki maddesi: `ComSession.Track` maliyetini düşüren tek seferlik bir optimizasyon ve bağımsız STA dispatcher ihtiyacının değerlendirilmesi.
+Sıradaki iş, 2. adımın kalan maddesi: bağımsız STA dispatcher ihtiyacının değerlendirilmesi.
+
+## ComSession.Track optimizasyonu
+
+`77d09b8` commit'i. Ölçüm gösterdi ki her wrapper aynı COM nesnesini iki kez izliyordu: taban sınıf genel `AnyObject` görünümü olarak, türetilmiş sınıf kendi arayüzü olarak. İzlenen her referans bir `ComReference`, bir `WeakReference` ve bir GC handle maliyetinde.
+
+Değişiklik: referans COM nesnesini bir kez tutuyor, türetilmiş sınıflar kendi arayüzlerine izlenen değerin cast'iyle ulaşıyor. Cast çalışma zamanının arayüz önbelleğinden geçiyor, ayrı bir izlenen referans gerekmiyor.
+
+| Gösterge | Önce (`46c265d`) | Sonra (`77d09b8`) | Değişim |
+|---|---|---|---|
+| Tur başına izlenen referans | 8722 | 4361 | **%50 azalma** |
+| Tur sonunda izlenen referans (senaryo A) | 52338 | 26169 | %50 azalma |
+| GC handle sayısı | 8722/tur | 4361/tur | %50 azalma |
+| Ayrılan bellek, medyan (senaryo A) | 2 362 056 B | 2 172 632 B | −189 424 B (%8,0) |
+| Ayrılan bellek, medyan (senaryo B) | 2 586 968 B | 2 270 136 B | −316 832 B (%12,2) |
+| COM çağrı sayısı | 8722 | 8722 | değişmedi |
+| Ağaç imzası | 172F71CA…C25D3 | 172F71CA…C25D3 | **birebir aynı** |
+| Düğüm, yaprak, derinlik | 1454 / 1251 / 5 | 1454 / 1251 / 5 | aynı |
+
+Duvar saat süresi senaryo A'da 20610 ms'den 17023 ms'ye, senaryo B'de 23269 ms'den 20739 ms'ye indi, ancak bu **optimizasyona bağlanamaz**. Aynı montajda tur süresi 11,5 s ile 30,2 s arasında salınıyor, yani gözlenen fark gürültü sınırında. Sürenin %99,97'si CATIA'nın IDispatch işlemlerinde olduğu için yönetilen taraftaki kazancın duvar saatine yansıması beklenmiyor.
+
+Doğrulama: 27 birim testi ve canlı CATIA B32'ye karşı 7 entegrasyon testi geçti. Ağaç sırası, instance tekrarları ve COM çağrı sırası değişmedi.
 
 Depo 19 Aralık 2026'da `https://github.com/uzansadik/CadBridge` adresine public olarak push edildi. MIT lisansı, `Copyright (c) 2026 Sadık Uzan`. Dal `main`. Artık sürüm karşılaştırması commit kimliği üzerinden yapılabilir.
 
@@ -253,7 +274,7 @@ Aşağıda yalnızca konuşmada sağlanan IDL'den seçilmiş üyeler var. Tablo 
 | Dispose | Konsolda 249 belge görüldü. Dispose sonrası eski Document.Name erişimi ObjectDisposedException ile reddedildi. Yeniden bağlantı başarılı oldu. Bu test bellek sızıntısı olmadığını kanıtlamaz. |
 | Ölçüm aracı | `--benchmark` modu CATIA B32 üzerinde çalıştı. 1 ısınma ve senaryo başına 10 ölçüm. Senaryo A ve B aynı ağacı üretti, karşılaştırma geçerli. |
 | COM çağrı profili | Aynı ağacı üreten gezginle ölçüldü. Sürenin %99,97'si COM çağrılarında. `Products` çağrısı %46,39 ile en pahalısı. |
-| Oturum referans takibi | Her `GetTree` 8722 referans izlemeye alıyor. Senaryo A'da liste 61060'a kadar büyüyor, senaryo B'de birikim yok. |
+| Oturum referans takibi | Her `GetTree` 8722 referans izlemeye alıyordu. `77d09b8` optimizasyonuyla bu sayı 4361'e indi, ağaç imzası birebir aynı kaldı. |
 | Ölçülen bellek | `GetTree` başına 2,32 MB (A) ve 2,59 MB (B) ayrılan yönetilen bellek. Yönetilen yığın ve istemci özel baytları tur tur artmak yerine salındı. Tek başına sızıntı kanıtı değildir. |
 | CATIA process belleği | CNEXT processi canlı oturumun yürütülebilir yolundan çözümlendi ve ayrı sütunlarda ölçüldü. |
 | Belge türü kontrolü | Açık bir CATPart üzerinde koruma yolu doğru şekilde reddedildi. `IsProductDocument()` bir CATPart için False döndü. `IsAssemblyDocument()` uzantıya göre ayırıyor. |

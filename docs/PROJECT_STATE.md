@@ -115,6 +115,10 @@ SDK'ya `Document.DocumentType` (belge adının uzantısından) ve `Document.IsAs
 
 `Document` sınıfındaki `Path` özelliği `System.IO.Path` tipini gölgeler. Bu yüzden uzantı ayrıştırmasında tam nitelikli `System.IO.Path.GetExtension` kullanılmalıdır.
 
+Uçtan uca doğrulama 19 Aralık 2026 02:04'te yapıldı. CATIA'da aktif belge bir CATPart (`CATPart`) yapıldığında `--benchmark` komutu "The active document is not a CATProduct (type 'CATPart'). Open the assembly to measure and run again." mesajıyla çıkış kodu 3 verdi. Hiçbir rapor yazılmadı ve hiçbir belge değişmedi.
+
+Bu doğrulama sırasında ikinci bir eksik bulundu: senaryo B koruma yerine doğrudan `AsProductDocument()` çağırıyordu, bu yüzden aktif belge çalışma sırasında değişirse ham bir `InvalidOperationException` ile düşüyordu. Senaryo B artık aynı koruma yolunu kullanıyor ve anlaşılır bir mesaj veriyor.
+
 ## Dizinler ve ortam
 
 - Proje kökü örneği `C:\Project\CadBridge`. Solution `CadBridge.slnx` olarak mevcut. CLI kaydında SDK 11.0.101, hedef ise net10.0-windows. ConsoleSample için x64 ve STAThread kullanıldı.
@@ -197,10 +201,11 @@ Aşağıda yalnızca konuşmada sağlanan IDL'den seçilmiş üyeler var. Tablo 
 | Ölçülen bellek | `GetTree` başına 2,32 MB (A) ve 2,59 MB (B) ayrılan yönetilen bellek. Yönetilen yığın ve istemci özel baytları tur tur artmak yerine salındı. Tek başına sızıntı kanıtı değildir. |
 | CATIA process belleği | CNEXT processi canlı oturumun yürütülebilir yolundan çözümlendi ve ayrı sütunlarda ölçüldü. |
 | Belge türü kontrolü | Açık bir CATPart üzerinde koruma yolu doğru şekilde reddedildi. `IsProductDocument()` bir CATPart için False döndü. `IsAssemblyDocument()` uzantıya göre ayırıyor. |
+| Uçtan uca koruma yolu | CATIA'da aktif belge bir CATPart yapıldığında ölçüm "The active document is not a CATProduct (type 'CATPart')" mesajıyla çıkış kodu 3 ile durdu. Hiçbir rapor yazılmadı, hiçbir belge değişmedi. |
 | Oturum sonrası CATIA | Ölçüm sonrasında CNEXT.exe çalışmaya devam etti, PID değişmedi. Belgeye yazma veya kapatma çağrısı yapılmadı. |
 | Birim testleri | `tests/CadBridge.Catia.UnitTests` içinde `ProductTreeSummaryTests` ve `ComSessionStatisticsTests` ile 11 gerçek test var. Toplam 12 test geçti. Entegrasyon test projesi hâlâ boş şablon. |
 | Açık doğrulamalar | Start, yanlış thread, eşzamanlı iki session, CATIA'nın dışarıdan kapanması, setter'lar, Open/Add/SaveAs/ExportData, montaj değişiklikleri ve diğer CATIA sürümleri. |
-| Açık doğrulamalar (ölçüm) | `Products` çağrısının CATIA tarafındaki nedeni. `ComSession.Track` maliyetini düşüren optimizasyon. Ölçümün aktif olmayan belge ile denenmesi. CATIA'da bir CATPart etkinleştirildiğinde uçtan uca koruma yolu. |
+| Açık doğrulamalar (ölçüm) | `Products` çağrısının CATIA tarafındaki nedeni. `ComSession.Track` maliyetini düşüren optimizasyon. Aktif belgenin hiç bulunmadığı durum. |
 
 ## Daha önce çözülen sorunlar
 

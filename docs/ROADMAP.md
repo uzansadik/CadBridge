@@ -41,9 +41,11 @@ Beklenmedik bulgu: `GetTree` düğüm başına yaklaşık 8,7 ms sürüyor. Yön
 - [x] Ölçümü CATProduct olmayan belge ile dene. Açık bir CATPart üzerinde koruma yolu doğru şekilde reddetti ve mesajda türü yazdı. `IsProductDocument()` bu belgede doğru şekilde False döndü. SDK'ya `DocumentType` ve `IsAssemblyDocument()` eklendi.
 - [x] CATIA process belleğini ayrı sütunda ölçmeye karar ver. Ölçülüyor. Process adı tahmin edilmiyor, canlı oturumun yürütülebilir yolundan türetiliyor. İzlenen process her raporda açıkça yazılıyor.
 
-### 1. adımda kalan tek doğrulama
+### 1. adımda kalan tek doğrulama — tamamlandı
 
-- [ ] Aktif belgenin CATPart olması hâlinde ölçümün çıkış koduyla durması uçtan uca denenmeli. Koruma mantığı açık bir CATPart üzerinde doğrulandı, ancak 249 açık belgenin hiçbiri pencere taşımadığı için `Document.Activate()` aktif belgeyi değiştirmiyor. Uçtan uca deneme, CATIA'da bir CATPart etkinleştirilerek ya da geçici bir belge oluşturularak yapılabilir. Canlı oturumda belge oluşturma izni verilmediği için bu turda yapılamadı.
+- [x] Aktif belgenin CATPart olması hâlinde ölçümün çıkış koduyla durması uçtan uca denendi. 19 Aralık 2026 02:04'te CATIA'da aktif belge bir CATPart (`CATPart`) yapıldı. `--benchmark` komutu "The active document is not a CATProduct (type 'CATPart')" mesajıyla çıkış kodu 3 verdi. Hiçbir rapor yazılmadı, hiçbir belge değişmedi. Bu deneme sırasında senaryo B'nin korumayı atladığı ve ham `InvalidOperationException` verdiği görüldü; senaryo B de aynı koruma yoluna bağlandı.
+
+1. adımda açık iş kalmadı. Sıradaki adım 2. adımdır.
 
 ## 2. Yaşam döngüsü ve regresyon testleri
 
@@ -75,4 +77,4 @@ Beklenmedik bulgu: `GetTree` düğüm başına yaklaşık 8,7 ms sürüyor. Yön
 
 ## Bir sonraki agent için ilk görev metni
 
-> CadBridge’in mevcut kaynaklarını incele. Yol haritasındaki 1. adım tamamlandı; kalan tek doğrulama "1. adımda kalan tek doğrulama" başlığında. Sıradaki açık iş 2. adım: yaşam döngüsü testleri ve `ComSession.Track` maliyetini düşüren tek seferlik bir optimizasyon. Ölçüm referansı: `GetTree` medyan 12,68 s, sürenin %99,97'si COM çağrılarında, `Products` çağrısı %46,39, her tur 8722 izlenen referans. `--benchmark --profile` aracını kullan, COM mimarisini değiştirmeden önce ölçüm ekle. Release derleme ve uygun testleri çalıştır. Ölçmediğin sonuçları raporlama. Proje durumunu güncelle.
+> CadBridge’in mevcut kaynaklarını incele. Yol haritasındaki 1. adım tamamlandı, açık iş kalmadı. Sıradaki açık iş 2. adım: yaşam döngüsü testleri (çift Dispose, yanlış thread, dispose sonrası erişim, snapshot'ın COM'dan bağımsızlığı) ve `ComSession.Track` maliyetini düşüren tek seferlik bir optimizasyon. Ölçüm referansı: `GetTree` medyan 12,68 s, sürenin %99,97'si COM çağrılarında, `Products` çağrısı %46,39, her tur 8722 izlenen referans. `--benchmark --profile` aracını kullan, ölçümü önce ekle. Release derleme ve uygun testleri çalıştır. Ölçmediğin sonuçları raporlama. Proje durumunu güncelle.

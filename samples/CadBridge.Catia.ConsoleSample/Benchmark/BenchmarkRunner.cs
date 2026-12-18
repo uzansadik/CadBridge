@@ -552,9 +552,14 @@ internal static class BenchmarkRunner
             using (var warmupApplication =
                 CatiaApplication.Connect())
             {
-                var warmupDocument =
-                    warmupApplication.ActiveDocument
-                        .AsProductDocument();
+                var warmupDocument = ResolveProductDocument(
+                    warmupApplication,
+                    out string warmupReason);
+
+                if (warmupDocument is null)
+                {
+                    throw new InvalidOperationException(warmupReason);
+                }
 
                 var warmupTree = warmupDocument.GetTree();
 
@@ -582,8 +587,14 @@ internal static class BenchmarkRunner
             {
                 connectStopwatch.Stop();
 
-                var document = application.ActiveDocument
-                    .AsProductDocument();
+                var document = ResolveProductDocument(
+                    application,
+                    out string reason);
+
+                if (document is null)
+                {
+                    throw new InvalidOperationException(reason);
+                }
 
                 round = MeasureRound(
                     document,

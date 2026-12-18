@@ -163,6 +163,17 @@ public class CatiaLifecycleTests
     }
 
     [Fact]
+    public void Connect_OnAnMtaThread_ExplainsTheApartmentRequirement()
+    {
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            Task.Run(() => CatiaApplication.Connect())
+                .GetAwaiter()
+                .GetResult());
+
+        Assert.Contains("STA", exception.Message);
+    }
+
+    [Fact]
     public void ComFailure_KeepsTheHResult()
     {
         var exception = Assert.Throws<COMException>(() =>

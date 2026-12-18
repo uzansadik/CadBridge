@@ -55,6 +55,37 @@ Beklenmedik bulgu: `GetTree` düğüm başına yaklaşık 8,7 ms sürüyor. Yön
 - [x] Ölçüme göre Session.Track, WeakReference birikimi, yinelenen QueryInterface ve Count çağrılarını incele. Bir seferde tek optimizasyon uygula, ağacın sırasını ve instance tekrarlarını koru. `77d09b8` commit'i: her wrapper aynı COM nesnesini iki kez izliyordu, bir kez genel AnyObject görünümü olarak bir kez kendi arayüzü olarak. Referans artık nesneyi bir kez tutuyor, türetilmiş sınıflar kendi arayüzlerine izlenen değerin cast'iyle ulaşıyor. Her izlenen referans bir ComReference, bir WeakReference ve bir GC handle maliyetinde olduğu için tur başına izlenen referans 8722'den 4361'e indi, yani yarıya ve GC handle sayısı da yarıya düştü. Ayrılan yönetilen bellek senaryo A'da 2.362.056 B'den 2.172.632 B'ye (%8,0), senaryo B'de 2.586.968 B'den 2.270.136 B'ye (%12,2) indi. Ağaç imzası birebir aynı kaldı, COM çağrı sayısı 8722 olarak değişmedi. Duvar saat süresi değişimi gürültü sınırında, çünkü aynı montajda tur süresi 11,5 s ile 30,2 s arasında salınıyor; kazanç tahmin edilemez.
 - [ ] Bağımsız STA dispatcher ihtiyacını değerlendir. Gerekirse message pump, çağrı sıralaması, iptal ve kapanış davranışını tasarla. Public async çağrılardan canlı COM wrapper döndürme.
 
+### Dispatcher değerlendirmesi — 19 Aralık 2026
+
+Sorun: `CatiaApplication.Connect()` bir STA thread gerektiriyor, thread pool thread'leri MTA'dir. `await Task.Run(() => CatiaApplication.Connect())` "CATIA sessions must be created on an STA thread." hatası veriyor (`Connect_OnAnMtaThread_ExplainsTheApartmentRequirement` testi bunu sabitliyor). Yani mevcut SDK modern async akışta doğrudan kullanılamıyor.
+
+Ölçümden çıkan tasarım kısıtları:
+
+| Kısıt | Değer |
+|---|---|
+| COM çağrı süresi | Tek çağrı 0,23 ms ile 1,56 ms, toplam ağaç okuması 12–20 s |
+| Uçuşta olan çağrı | Güvenli biçimde iptal edilemez, COM çağrısı bitene kadar beklenir |
+| Eşzamanlılık | COM apartment kuralı aynı oturuma eşzamanlı çağrıyı yasaklar, dispatcher tek iş parçacıklı olmalı |
+| Bağlantı maliyeti | Connect medyan 0,52 ms, yeniden bağlanmak ucuz |
+| Message pump | **Gerekmiyor.** Mevcut kod pumpsuz bir STA thread kullanıyor ve tur başına 8722 COM çağrısını sorunsuz yapıyor |
+| Sıralama | Tek kuyruk FIFO ile korunur, komut sırası değişmez |
+| Canlı wrapper | Public async çağrı canlı COM wrapper döndürmemeli, çalışma anında tip denetimiyle zorlanabilir |
+
+Seçenekler:
+
+| Seçenek | Ne sağlar | Bedeli |
+|---|---|---|
+| A. Değişiklik yok | Mevcut sözleşme, tüketiciler kendi STA thread'ini kurar | Async tüketiciler için kullanılamaz |
+| B. Tek seferlik async çalıştırıcı | `CatiaSta.RunAsync(op, ct)` her çağrıda bir STA thread açar, işi çalıştırıp sonucu döndürür | Uzun ömürlü oturum yeniden kullanılamaz |
+| C. Yaşayan oturumlu dispatcher | `CatiaStaSession.ConnectAsync(ct)` ve `RunAsync(op, ct)`, tek STA thread, oturum thread'e bağlı | Kapatma ve iptal semantiği gerekiyor |
+| D. Dış dispatcher kütüphanesi | Chisel veya benzeri hazır çözüm | Yeni paket bağımlılığı, net10.0 uyumu belirsiz |
+| E. Her method için async karşılık | İdantik async API | API yüzeyi ikiye katlanıyor, canlı wrapper kuralıyla çelişiyor |
+
+Öneri: önce B, gerekirse C. B, web servis senaryosunu küçük bir API yüzeyiyle karşılar, mevcut senkron sözleşmeye dokunmaz ve iptal ile kapanış karmaşıklığı üretmez. C ancak oturumun birden çok çağrı arasında yaşaması gerekiyorsa anlamlıdır. D ve E önerilmiyor.
+
+- [ ] Seçenek B'yi uygula: `CatiaSta.RunAsync` ve iptal sözleşmesi.
+- [ ] Seçenek C gerekiyorsa: çağrı sıralaması, kuyruk, iptal ve kapanış davranışını tasarla.
+
 ## 3. Document ve Product API kapsamı
 
 - [ ] Geçici kopyalarla Open, Add, Read, NewFrom, SaveAs, Close ve STEP export dene. Dosya oluşumunu ve yeniden açılabilirliğini kontrol et. Mevcut dosyaların üzerine yazma.

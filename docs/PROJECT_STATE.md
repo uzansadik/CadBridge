@@ -12,9 +12,44 @@ En önemli bulgu: `GetTree` süresinin **%99,97'si COM çağrılarının içinde
 
 Bellek tarafında her `GetTree` tam olarak **8722 referans** izlemeye alır. Senaryo A'da oturumun referans listesi tur başına 8722 ile büyür, 61060'a kadar çıkar ve sıkıştırma ile temizlenir. Senaryo B'de her tur yeni oturum açıldığı için birikim olmuyor, sayaç sabit 8728'de kalır.
 
-Sıradaki iş, bu bulgulara dayalı olarak 2. adıma geçmek: yaşam döngüsü testleri ve `ComSession.Track` maliyetini düşüren tek seferlik bir optimizasyon.
+Sıradaki iş, bu bulgulara dayalı olarak 2. adımın kalan iki maddesi: `ComSession.Track` maliyetini düşüren tek seferlik bir optimizasyon ve bağlantı kopması senaryolarının izole ortamda tamamlanması.
 
 Depo 19 Aralık 2026'da `https://github.com/uzansadik/CadBridge` adresine public olarak push edildi. MIT lisansı, `Copyright (c) 2026 Sadık Uzan`. Dal `main`. Artık sürüm karşılaştırması commit kimliği üzerinden yapılabilir.
+
+## Test altyapısı bulgusu
+
+`tests/CadBridge.Catia.IntegrationTests` projesi daha önce hiçbir zaman gerçekten test çalıştırmıyordu. `dotnet test` sessizce yalnızca derleme yapıp çıkıyordu. Nedeni, projeye ait `obj/CadBridge.Catia.IntegrationTests.csproj.nuget.g.props` dosyasında NuGet paket kökü değişkeninin `NuGetPackageRoot` yerine `_NuGetPackageRoot` olarak yazılmış olmasıydı. Bu yüzden `Microsoft.NET.Test.Sdk.props` dosyasının koşullu import'u çözülemiyor, `IsTestProject` boş kalıyor, `OutputType` `Library` olarak çözülüyor ve test platformu çıktıya hiç kopyalanmıyordu.
+
+`dotnet restore --force` ile düzeldi. Proje dosyasında hata yoktu, sorun yalnızca bayat `obj/` durumundaydı.
+
+Sonuç: projede "boş şablon" görünen entegrasyon testleri aslında hiç çalışmıyordu. Şimdi gerçek testler var ve çalışıyor. `obj/` dizini `.gitignore` ile dışarıda bırakıldığı için bu durum depoya taşınmaz, ancak yeni bir makinede ilk kurulumda `dotnet restore` çalıştırılmalıdır.
+
+## Yaşam döngüsü testleri
+
+| Test | Sonuç |
+|---|---|
+| Çift Dispose | Sorunsuz, ikinci çağrı hata vermiyor |
+| Dispose sonrası erişim | ObjectDisposedException |
+| Başka thread'den erişim | InvalidOperationException |
+| Snapshot oturum sonrası | Okunabiliyor, COM referansı taşımıyor |
+| COM hatası HRESULT | Korunuyor |
+| COM hatası asıl exception | Korunuyor |
+
+Testler CATIA gerektirmiyor. `ComSession` ve `ComReference` içleriden erişilebilir (`InternalsVisibleTo`) ve COM nesnesi yerine yönetilen bir sahte nesne kullanılıyor. Sahte nesne `[ComImport]` arayüzünü yönetilen kodda uyguluyor, bu CATIA olmadan çağrı zincirinin tamamının denenmesini sağlıyor.
+
+## Entegrasyon testleri
+
+19 Aralık 2026'da canlı CATIA V5 B32 oturumuna karşı 5/5 geçti (18 s).
+
+| Test | Sonuç |
+|---|---|
+| Çalışan uygulamaya bağlanma | Caption ve belge sayısı okunuyor |
+| İki session, biri dispose edildiğinde | Diğeri çalışmaya devam ediyor, eski Document erişimi reddediliyor |
+| Dispose sonrası Document, Product, koleksiyon | Üçü de ObjectDisposedException ile reddediliyor |
+| Snapshot oturum sonrası | Okunabiliyor, özet hesabı tutarlı |
+| Başka thread'den erişim | InvalidOperationException |
+
+Entegrasyon testleri bir CATProduct açıkken çalışır. Ön koşul sağlanmazsa test açık bir mesajla başarısız olur, çünkü xunit v2 çalışma anında test atlamayı desteklemez.
 
 ## Ürün ağacı performans ölçümü
 
@@ -127,6 +162,7 @@ Bu doğrulama sırasında ikinci bir eksik bulundu: senaryo B koruma yerine doğ
 - `CatiaApplication.cs`, `CatiaObject.cs`, `CatiaSessionStatistics.cs`, `Collections/CatiaCollection.cs`, `Documents/{Document,DocumentCollection,ProductDocument}.cs`, `Products/{Product,ProductCollection,ProductTreeNode,ProductTreeSummary,ProductTreeExtractor}.cs` ve `Exceptions/CatiaConnectionException.cs` kullanılan sınıflar.
 - `samples/CadBridge.Catia.ConsoleSample/Benchmark/` altında ölçüm aracı: `BenchmarkOptions`, `BenchmarkCommandLine`, `BenchmarkReport`, `BenchmarkRunner`, `BenchmarkReportWriter`, `RepositoryLocator`, `CallProfiler`, `ProductTreeProfiler` ve `CatiaProcessMonitor`.
 - `src/CadBridge.Catia/CadBridge.Catia.csproj` içinde `InternalsVisibleTo` ile `CadBridge.Catia.UnitTests` projeye açıktır. Bu yalnızca test içindir, public API'yi etkilemez.
+- `tests/CadBridge.Catia.UnitTests/` altında `ProductTreeSummaryTests`, `ComSessionStatisticsTests`, `CatiaLifecycleTests` ve `StaTestRunner` var. `tests/CadBridge.Catia.IntegrationTests/` altında `CatiaSessionIntegrationTests` var.
 - Yerel NuGet paketi oluştu. Önerilen ilk sürüm 0.1.0-alpha.1. README proje kökünde. XML dokümantasyonu ve .snupkg planlandı. CI, test kapsamı, paket adı müsaitliği ve lisans doğrulanmadı. NuGet.org yayını kaydı yok.
 - CATIA B32 TLB kökü `C:\Program Files\Dassault Systemes\B32\win_b64\code\bin`. INFITF dosyası InfTypeLib.tlb, ProductStructureTypeLib dosyası PSTypeLib.tlb. Windows SDK OleView ile File → View TypeLib kullanılabilir.
 
@@ -203,7 +239,8 @@ Aşağıda yalnızca konuşmada sağlanan IDL'den seçilmiş üyeler var. Tablo 
 | Belge türü kontrolü | Açık bir CATPart üzerinde koruma yolu doğru şekilde reddedildi. `IsProductDocument()` bir CATPart için False döndü. `IsAssemblyDocument()` uzantıya göre ayırıyor. |
 | Uçtan uca koruma yolu | CATIA'da aktif belge bir CATPart yapıldığında ölçüm "The active document is not a CATProduct (type 'CATPart')" mesajıyla çıkış kodu 3 ile durdu. Hiçbir rapor yazılmadı, hiçbir belge değişmedi. |
 | Oturum sonrası CATIA | Ölçüm sonrasında CNEXT.exe çalışmaya devam etti, PID değişmedi. Belgeye yazma veya kapatma çağrısı yapılmadı. |
-| Birim testleri | `tests/CadBridge.Catia.UnitTests` içinde `ProductTreeSummaryTests` ve `ComSessionStatisticsTests` ile 11 gerçek test var. Toplam 12 test geçti. Entegrasyon test projesi hâlâ boş şablon. |
+| Birim testleri | `tests/CadBridge.Catia.UnitTests` içinde `ProductTreeSummaryTests`, `ComSessionStatisticsTests` ve `CatiaLifecycleTests` ile 19 gerçek test var. Toplam 20 test geçti. CATIA gerekmiyor. |
+| Entegrasyon testleri | `tests/CadBridge.Catia.IntegrationTests` içinde `CatiaSessionIntegrationTests` ile 5 test var. 19 Aralık 2026'da canlı CATIA B32 oturumuna karşı 5/5 geçti (18 s). |
 | Açık doğrulamalar | Start, yanlış thread, eşzamanlı iki session, CATIA'nın dışarıdan kapanması, setter'lar, Open/Add/SaveAs/ExportData, montaj değişiklikleri ve diğer CATIA sürümleri. |
 | Açık doğrulamalar (ölçüm) | `Products` çağrısının CATIA tarafındaki nedeni. `ComSession.Track` maliyetini düşüren optimizasyon. Aktif belgenin hiç bulunmadığı durum. |
 

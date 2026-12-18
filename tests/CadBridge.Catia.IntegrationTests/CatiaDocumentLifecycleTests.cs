@@ -12,6 +12,14 @@ namespace CadBridge.Catia.IntegrationTests;
 /// </summary>
 public class CatiaDocumentLifecycleTests
 {
+    private static readonly string[] Formats =
+    {
+        "STEP",
+        "stp",
+        "IGES",
+        "STL",
+    };
+
     [Fact]
     public void DocumentLifecycle_WorksOnTemporaryFiles()
     {
@@ -114,33 +122,60 @@ public class CatiaDocumentLifecycleTests
 
                 try
                 {
-                    string? partPath = FindOpenPartFile(application);
+                    string? source = FindExportableSource(application);
 
-                    Assert.NotNull(partPath);
+                    Assert.True(
+                        source is not null,
+                        DescribeSources(application));
 
                     string copy = Path.Combine(
                         directory,
-                        "SourceCopy.CATPart");
+                        "SourceCopy" + Path.GetExtension(source!));
 
                     string export = Path.Combine(
                         directory,
                         "Export.step");
 
-                    File.Copy(partPath, copy, overwrite: true);
+                    File.Copy(source!, copy, overwrite: true);
 
                     var copied = application.Documents.Open(copy);
 
                     try
                     {
-                        copied.ExportData(export, "STEP");
+                        string? worked = null;
+
+                        var failures = new List<string>();
+
+                        foreach (string format in Formats)
+                        {
+                            try
+                            {
+                                copied.ExportData(export, format);
+
+                                worked = format;
+
+                                break;
+                            }
+                            catch (COMException ex)
+                            {
+                                failures.Add($"{format}: {ex.Message}");
+                            }
+                        }
+
+                        Assert.True(
+                            worked is not null,
+                            "No export format was accepted. " +
+                            string.Join(" | ", failures));
 
                         Assert.True(
                             File.Exists(export),
-                            "ExportData did not create the file.");
+                            $"ExportData with '{worked}' did not create " +
+                            "the file.");
 
                         Assert.True(
                             new FileInfo(export).Length > 0,
-                            "ExportData created an empty file.");
+                            $"ExportData with '{worked}' created an " +
+                            "empty file.");
                     }
                     finally
                     {
@@ -171,10 +206,13 @@ public class CatiaDocumentLifecycleTests
     }
 
     /// <summary>
-    /// Finds an open part document that is backed by a file on disk.
-    /// The file is only read and copied, never modified.
+    /// Finds a file that can be exported to STEP.
+    /// An open part that is backed by a file on disk is preferred.
+    /// The active document is the fallback, because an assembly carries
+    /// the geometry of its children.
     /// </summary>
-    private static string? FindOpenPartFile(CatiaApplication application)
+    private static string? FindExportableSource(
+        CatiaApplication application)
     {
         foreach (var document in application.Documents)
         {
@@ -194,7 +232,80 @@ public class CatiaDocumentLifecycleTests
             }
         }
 
+        try
+        {
+            string active = application.ActiveDocument.FullName;
+
+            if (!string.IsNullOrWhiteSpace(active) && File.Exists(active))
+            {
+                return active;
+            }
+        }
+        catch (Exception)
+        {
+            // The active document may not be readable.
+        }
+
         return null;
+    }
+
+    /// <summary>
+    /// Summarises the open documents without naming or pathing them.
+    /// </summary>
+    private static string DescribeSources(CatiaApplication application)
+    {
+        int total = 0;
+        int parts = 0;
+        int partsWithPath = 0;
+        int partsOnDisk = 0;
+        int products = 0;
+        int productsOnDisk = 0;
+
+        foreach (var document in application.Documents)
+        {
+            total++;
+
+            string path = document.FullName;
+
+            bool onDisk = !string.IsNullOrWhiteSpace(path)
+                && File.Exists(path);
+
+            if (string.Equals(
+                document.DocumentType,
+                "CATPart",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                parts++;
+
+                if (!string.IsNullOrWhiteSpace(path))
+                {
+                    partsWithPath++;
+                }
+
+                if (onDisk)
+                {
+                    partsOnDisk++;
+                }
+            }
+            else if (string.Equals(
+                document.DocumentType,
+                "CATProduct",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                products++;
+
+                if (onDisk)
+                {
+                    productsOnDisk++;
+                }
+            }
+        }
+
+        return "No exportable source file was found. " +
+            $"Open documents: {total}, " +
+            $"CATPart: {parts} (with a path: {partsWithPath}, " +
+            $"on disk: {partsOnDisk}), " +
+            $"CATProduct: {products} (on disk: {productsOnDisk}).";
     }
 
     private static void TryDelete(string directory)

@@ -34,7 +34,7 @@ Beklenmedik bulgu: `GetTree` düğüm başına yaklaşık 8,7 ms sürüyor. Yön
 
 - [ ] `GetTree` süresinin kaynağını ölç. Düğüm başına IDispatch çağrı sayısını ve CATIA tarafındaki maliyeti ayır.
 - [ ] `ComSession.Track` ve `WeakReference` birikiminin ayrılan baytlar ile yönetilen yığın üzerindeki etkisini ölç.
-- [ ] Çalışma ağacını git deposuna al. Sürüm karşılaştırması için commit kimliği olmadan başlangıç ölçümü hash ile bağlanamıyor.
+- [x] Çalışma ağacını git deposuna al. Sürüm karşılaştırması için commit kimliği olmadan başlangıç ölçümü hash ile bağlanamıyor. Depo `https://github.com/uzansadik/CadBridge` adresine public olarak push edildi, MIT lisansı eklendi, başlangıç commit'i `3a1b0f4`.
 - [ ] Ölçümü aktif olmayan belge veya CATProduct olmayan belge ile dene. Çıkış yolu kodda var ama gerçek çalıştırmada denenmedi.
 - [ ] CATIA process belleğini ayrı sütunda ölçmeye karar ver. İzlenen process her ölçümde açıkça yazılmalı.
 

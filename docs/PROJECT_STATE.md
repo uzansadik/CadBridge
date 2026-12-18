@@ -10,12 +10,14 @@ Yol haritasının 1. adımı uygulandı. ConsoleSample'a `--benchmark` modu ekle
 
 Sıradaki iş, 12,7 saniyelik sürenin kaynağını ölçmek. Mevcut kanıt, sürenin büyük kısmının yönetilen tarafın ayırma maliyetinden değil, CATIA içindeki IDispatch işlemlerinden geldiğini gösteriyor; bu bir varsayımdır ve ayrı ölçümle doğrulanmalıdır.
 
+Depo 19 Aralık 2026'da `https://github.com/uzansadik/CadBridge` adresine public olarak push edildi. MIT lisansı, `Copyright (c) 2026 Sadık Uzan`. Başlangıç commit'i `3a1b0f4`, dal `main`. Artık sürüm karşılaştırması commit kimliği üzerinden yapılabilir.
+
 ## Ürün ağacı performans ölçümü
 
 | Alan | Değer |
 |---|---|
 | Tarih | 19 Aralık 2026, 01:19 yerel saat |
-| Commit | Yok. Çalışma ağacı git deposu değil, `commit` alanı "unavailable (not a git repository)" olarak yazıldı |
+| Commit | Ölçüm anında git deposu yoktu, rapor `commit` alanı "unavailable (not a git repository)" olarak yazıldı. Ölçülen SDK kaynak kodu bugünkü haliyle aynıdır. Ölçümden sonra yalnızca örnek programın hata yönetimi ve konsol biçimlendirmesi ile paket metadata'sı değişti; ölçülen bölge olan `GetTree` çağrısı değişmedi. Sürüm karşılaştırması için başlangıç commit'i `3a1b0f4` olarak sabitlendi |
 | SDK | 11.0.101, hedef net10.0-windows, çalışma zamanı .NET 10.0.16 |
 | İşlem mimarisi | X64, RID win-x64 |
 | CATIA | CNEXT.exe, kurulum yolundan çıkarılan sürüm belirteci B32 |
@@ -57,7 +59,7 @@ Bellek tarafında `ComSession.Track` her wrapper için bir `WeakReference` üret
 ## Dizinler ve ortam
 
 - Proje kökü örneği `C:\Project\CadBridge`. Solution `CadBridge.slnx` olarak mevcut. CLI kaydında SDK 11.0.101, hedef ise net10.0-windows. ConsoleSample için x64 ve STAThread kullanıldı.
-- Çalışma ağacı bir git deposu değil. `git status` ve `git log` "not a git repository" döndürüyor. Bu yüzden ölçüm raporunda commit alanı doldurulamadı ve sürüm karşılaştırması için başlangıç ölçümü mevcut çalışma ağacı olarak kaydedildi.
+- Çalışma ağacı 19 Aralık 2026'da git deposu olarak başlatıldı ve `https://github.com/uzansadik/CadBridge` adresine **public** olarak push edildi. Lisans MIT, telif `Copyright (c) 2026 Sadık Uzan`. Başlangıç commit'i `3a1b0f4`, dal `main`. Makineye özel `.claude/settings.local.json` kullanıcının global gitignore kuralıyla dışarıda bırakıldı ve yayımlanmadı.
 - `src/CadBridge.Catia/` tek SDK projesi. `Interop/Interfaces/` altında ICom* sözleşmeleri, `Interop/` altında NativeMethods, ComRuntime, ComSession, ComReference<T> ve IComReference bulunuyor.
 - `CatiaApplication.cs`, `CatiaObject.cs`, `Collections/CatiaCollection.cs`, `Documents/{Document,DocumentCollection,ProductDocument}.cs`, `Products/{Product,ProductCollection,ProductTreeNode,ProductTreeSummary,ProductTreeExtractor}.cs` ve `Exceptions/CatiaConnectionException.cs` kullanılan sınıflar.
 - `samples/CadBridge.Catia.ConsoleSample/Benchmark/` altında ölçüm aracı: `BenchmarkOptions`, `BenchmarkCommandLine`, `BenchmarkReport`, `BenchmarkRunner`, `BenchmarkReportWriter` ve `RepositoryLocator`.

@@ -15,16 +15,17 @@ public sealed class CatiaApplication : IDisposable
 
     private readonly ComSession _session;
 
-    private readonly ComReference<IComApplication> _reference;
+    private readonly ComReference _reference;
 
-    private IComApplication Com => _reference.Value;
+    private IComApplication Com =>
+        (IComApplication)_reference.Value;
 
     private CatiaApplication(
         ComSession session,
         IComApplication com)
     {
         _session = session;
-        _reference = session.Track(com);
+        _reference = session.Track(com, nameof(IComApplication));
     }
 
     internal static CatiaApplication Create(

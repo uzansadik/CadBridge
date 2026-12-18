@@ -40,16 +40,18 @@ internal sealed class ComSession : IDisposable
         }
     }
 
-    internal ComReference<T> Track<T>(T value)
-        where T : class
+    internal ComReference Track(
+        object value,
+        string name = "COM object")
     {
         VerifyAccess();
 
         ArgumentNullException.ThrowIfNull(value);
 
-        var reference = new ComReference<T>(
+        var reference = new ComReference(
             this,
-            value);
+            value,
+            name);
 
         _references.Add(
             new WeakReference<IComReference>(reference));

@@ -10,16 +10,13 @@ namespace CadBridge.Catia.Products;
 /// </summary>
 public sealed class ProductCollection : CatiaCollection<Product>
 {
-    private readonly ComReference<IComProducts> _reference;
-
-    private IComProducts Com => _reference.Value;
+    private IComProducts Com => View<IComProducts>();
 
     internal ProductCollection(
         ComSession session,
         IComProducts com)
-        : base(session, (IComCollection)com)
+        : base(session, com, nameof(IComProducts))
     {
-        _reference = session.Track(com);
     }
 
     /// <inheritdoc />

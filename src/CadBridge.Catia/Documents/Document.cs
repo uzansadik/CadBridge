@@ -8,16 +8,21 @@ namespace CadBridge.Catia.Documents;
 /// </summary>
 public class Document: CatiaObject
 {
-    private readonly ComReference<IComDocument> _reference;
-
-    private IComDocument Com => _reference.Value;
+    private IComDocument Com => View<IComDocument>();
 
     internal Document(
         ComSession session,
         IComDocument com)
-        : base(session, (IComAnyObject)com)
+        : this(session, com, nameof(IComDocument))
     {
-        _reference = session.Track(com);
+    }
+
+    internal Document(
+        ComSession session,
+        IComDocument com,
+        string name)
+        : base(session, com, name)
+    {
     }
 
     /// <summary>

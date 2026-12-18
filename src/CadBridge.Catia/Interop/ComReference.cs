@@ -1,29 +1,37 @@
 namespace CadBridge.Catia.Interop;
 
-internal sealed class ComReference<T> : IComReference
-    where T : class
+internal sealed class ComReference : IComReference
 {
     private readonly ComSession _session;
 
-    private T? _value;
+    private readonly string _name;
+
+    private object? _value;
 
     internal ComReference(
         ComSession session,
-        T value)
+        object value,
+        string name)
     {
         _session = session;
         _value = value;
+        _name = name;
     }
 
-    internal T Value
+    /// <summary>
+    /// Gets the tracked COM object after the access checks.
+    /// The caller casts the result to the interface it needs.
+    /// One reference per COM object keeps the tracked reference count
+    /// and the number of GC handles low.
+    /// </summary>
+    internal object Value
     {
         get
         {
             _session.VerifyAccess();
 
             return _value
-                ?? throw new ObjectDisposedException(
-                    typeof(T).Name);
+                ?? throw new ObjectDisposedException(_name);
         }
     }
 

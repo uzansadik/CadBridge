@@ -16,7 +16,7 @@ public class ComSessionStatisticsTests
         {
             using var session = new ComSession();
 
-            var references = new List<ComReference<object>>();
+            var references = new List<ComReference>();
 
             for (int index = 0; index < 5; index++)
             {
@@ -63,7 +63,7 @@ public class ComSessionStatisticsTests
             GC.WaitForPendingFinalizers();
             GC.Collect();
 
-            var alive = new List<ComReference<object>>();
+            var alive = new List<ComReference>();
 
             for (int index = 0; index < 400; index++)
             {

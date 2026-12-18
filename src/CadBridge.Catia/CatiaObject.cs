@@ -8,27 +8,41 @@ namespace CadBridge.Catia;
 /// </summary>
 public abstract class CatiaObject
 {
-    private readonly ComReference<IComAnyObject>
-        _reference;
+    private readonly ComReference _reference;
 
     internal ComSession Session { get; }
 
     internal CatiaObject(
         ComSession session,
-        IComAnyObject com)
+        object com,
+        string name = "COM object")
     {
         Session = session;
-        _reference = session.Track(com);
+
+        _reference = session.Track(com, name);
     }
 
     /// <summary>
     /// Gets the name of the CATIA object.
     /// </summary>
-    public string Name => _reference.Value.Name;
+    public string Name =>
+        ((IComAnyObject)_reference.Value).Name;
 
     /// <summary>
     /// Gets diagnostic counters of the session that owns this object.
     /// </summary>
     public CatiaSessionStatistics SessionStatistics =>
         Session.GetStatistics();
+
+    /// <summary>
+    /// Returns the tracked COM object through another interface view.
+    /// The cast resolves through the runtime interface cache,
+    /// so no extra tracked reference is needed.
+    /// </summary>
+    /// <typeparam name="TView">The COM interface to use.</typeparam>
+    protected TView View<TView>()
+        where TView : class
+    {
+        return (TView)_reference.Value;
+    }
 }

@@ -10,16 +10,13 @@ namespace CadBridge.Catia.Documents;
 /// </summary>
 public sealed class DocumentCollection : CatiaCollection<Document>
 {
-    private readonly ComReference<IComDocuments> _reference;
-
-    private IComDocuments Com => _reference.Value;
+    private IComDocuments Com => View<IComDocuments>();
 
     internal DocumentCollection(
         ComSession session,
         IComDocuments com)
-        : base(session, (IComCollection)com)
+        : base(session, com, nameof(IComDocuments))
     {
-        _reference = session.Track(com);
     }
 
     /// <summary>

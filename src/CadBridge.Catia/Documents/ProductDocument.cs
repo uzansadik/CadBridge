@@ -9,17 +9,14 @@ namespace CadBridge.Catia.Documents;
 /// </summary>
 public sealed class ProductDocument : Document
 {
-    private readonly ComReference<IComProductDocument> _reference;
-
-    private IComProductDocument Com => _reference.Value;
+    private IComProductDocument Com => View<IComProductDocument>();
 
     internal ProductDocument(
         ComSession session,
         IComDocument document,
         IComProductDocument com)
-        : base(session, document)
+        : base(session, document, nameof(IComProductDocument))
     {
-        _reference = session.Track(com);
     }
 
     /// <summary>

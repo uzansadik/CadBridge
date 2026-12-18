@@ -1,0 +1,71 @@
+# CadBridge.Catia geliştirme planı
+
+Öncelikler, son başarılı oturum testinden sonraki önerilen çalışma sırasıdır. Tamamlandı işareti için ilgili davranışın test kanıtını kaydet.
+
+## 1. İlk görev — Product Tree performansı ve bellek
+
+- [x] Kaynak ağacını, hedef framework’ü, mevcut ConsoleSample ve test projelerini kontrol et. Mevcut davranışı değiştirmeden Release derlemesini doğrula.
+- [x] ConsoleSample’a isteğe bağlı `--benchmark` modu ekle. Normal çalışmayı koru. Açık bir CATProduct üzerinde STA thread’de yalnızca okuma yap. Aktif belge uygun değilse kısa açıklamayla çık.
+- [x] Bir ısınma, ardından varsayılan 10 ölçüm yap. Tekrar sayısını parametreyle değiştirilebilir tut. Süreyi yalnızca GetTree çevresinde Stopwatch ile ölç. JSON, konsol ve dosya I/O sürelerini karıştırma.
+- [x] Ağaçtan toplam düğüm, yaprak, en büyük derinlik ve sıra/hiyerarşiyi içeren kararlı özet hesapla. Root sayımına dahil olsun. Aynı montajın tekrarlı ölçümlerinde sonuçlar eşleşsin. Fark varsa hız karşılaştırmasını geçersiz say.
+- [x] Senkron STA çağrısında GC.GetAllocatedBytesForCurrentThread farkını al. GC.GetTotalMemory(false), GC.CollectionCount ve istemci process private bytes değerlerini ayrı kaydet. CATIA process belleğini ölçtüysen ayrı sütun kullan. Her ölçümde hangi process’i izlediğini yaz.
+- [x] İki senaryoyu ayrı raporla. A senaryosunda bir bağlantıyla art arda GetTree çalıştır. B senaryosunda her tur Connect, GetTree ve Dispose yap. B için bağlantı dahil toplam süreyi ayrıca yaz. CATIA’yı kapatma.
+- [x] Önceki ağaçları listede tutma. Her turdan yalnızca sayısal özeti döndür. Normal ölçümde zorla GC çalıştırma. İlk tur artışını tek başına sızıntı kabul etme.
+- [x] Sonuçları `artifacts/benchmarks/` altında müşteri verisi içermeyen CSV veya JSON olarak kaydet. Commit, SDK, runtime, CATIA sürümü, işlem mimarisi, tur sayısı ve medyan/min/maks süreleri raporla.
+- [x] Lifecycle öncesi commit varsa ayrı çalışma dizininde aynı koşullarda karşılaştır. Yoksa mevcut sürümü başlangıç ölçümü olarak kaydet. A ve B karşılaştırması geçmiş sürüm karşılaştırması sayılmaz.
+
+**Kabul ölçütü** — İki senaryo aynı tam ağacı üretir, ölçüm sınırları raporda görünür, açık belge değişmez, CATIA çalışır durumda kalır. Gerçek sonuçtan önce performans hedefi veya iyileşme oranı ilan etme.
+
+### 1. adım kanıtı — 19 Aralık 2026
+
+Kaynak: `artifacts/benchmarks/benchmark-2026-12-18T22-19-42Z.json` ve `.csv`. SDK 11.0.101, .NET 10.0.16, X64, CATIA V5 B32 (CNEXT.exe). İzlenen process yalnızca istemci; CATIA process belleği ölçülmedi. Commit alanı "unavailable (not a git repository)".
+
+- Ağaç: 1454 düğüm, 1251 yaprak, 203 ara düğüm, en büyük derinlik 5, en geniş dal 77 çocuk, 338 farklı parça numarası.
+- İmza: 20 turun tamamı `172F71CA…C25D3`. A ve B aynı ağacı üretti, karşılaştırma geçerli.
+- Senaryo A GetTree medyan 12684 ms, min 11834 ms, maks 18984 ms.
+- Senaryo B GetTree medyan 12988 ms, bağlantı medyan 0,52 ms, tur süresi medyan 13004 ms.
+- `GetTree` başına ayrılan yönetilen bellek: medyan 2,33 MB (A), 2,59 MB (B).
+- Yönetilen yığın 2,0–13,8 MB, istemci özel baytları 39,5–70,2 MB arasında salındı. Tur tur artan bir yük yok.
+- CATIA çalışmaya devam etti (PID değişmedi). Belgeye yazma veya kapatma çağrısı yapılmadı.
+
+Beklenmedik bulgu: `GetTree` düğüm başına yaklaşık 8,7 ms sürüyor. Yönetilen ayırma maliyeti bu sürenin küçük bir kısmı. Bu bir varsayımdır, ölçülmüş değildir.
+
+### 1. adımdan kalan işler
+
+- [ ] `GetTree` süresinin kaynağını ölç. Düğüm başına IDispatch çağrı sayısını ve CATIA tarafındaki maliyeti ayır.
+- [ ] `ComSession.Track` ve `WeakReference` birikiminin ayrılan baytlar ile yönetilen yığın üzerindeki etkisini ölç.
+- [ ] Çalışma ağacını git deposuna al. Sürüm karşılaştırması için commit kimliği olmadan başlangıç ölçümü hash ile bağlanamıyor.
+- [ ] Ölçümü aktif olmayan belge veya CATProduct olmayan belge ile dene. Çıkış yolu kodda var ama gerçek çalıştırmada denenmedi.
+- [ ] CATIA process belleğini ayrı sütunda ölçmeye karar ver. İzlenen process her ölçümde açıkça yazılmalı.
+
+## 2. Yaşam döngüsü ve regresyon testleri
+
+- [ ] CATIA gerektirmeyen testlerde çift Dispose, yanlış thread, dispose sonrası erişim ve snapshot’ın COM’dan bağımsızlığını kontrol et. STA gerektiren testleri ayrı STA thread’inde çalıştır.
+- [ ] Windows entegrasyon testlerinde iki ayrı Connect aç. Birini dispose ettikten sonra diğerinin kullanılabilir kaldığını doğrula. Eski Document, Product ve koleksiyon erişimlerini de kontrol et.
+- [ ] Aktif belge yokken davranışı, kapatılmış belgeyi ve bağlantı kopmasını test et. Kesintiyi kullanıcı oturumunu sonlandırmadan izole test ortamında canlandır. HRESULT ve InnerException korunmalı.
+- [ ] Ölçüme göre Session.Track, WeakReference birikimi, yinelenen QueryInterface ve Count çağrılarını incele. Bir seferde tek optimizasyon uygula, ağacın sırasını ve instance tekrarlarını koru. 1. adım ölçümü referans: `GetTree` medyan 12,68 s, 1454 düğüm, tur başına 2,33 MB ayrılan yönetilen bellek.
+- [ ] Bağımsız STA dispatcher ihtiyacını değerlendir. Gerekirse message pump, çağrı sıralaması, iptal ve kapanış davranışını tasarla. Public async çağrılardan canlı COM wrapper döndürme.
+
+## 3. Document ve Product API kapsamı
+
+- [ ] Geçici kopyalarla Open, Add, Read, NewFrom, SaveAs, Close ve STEP export dene. Dosya oluşumunu ve yeniden açılabilirliğini kontrol et. Mevcut dosyaların üzerine yazma.
+- [ ] BSTR setter’ları, Product metadata ve referans/instance davranışını doğrula. Product ekleme, kaldırma ve değiştirme testlerini boş deneme montajında yap.
+- [ ] Arama ve BOM için tekrar eden referanslar, farklı revizyonlar, aynı isimli alt montajlar ve yüklenmemiş bileşenlerle testler hazırla. Kullanım adedi ile benzersiz referans sayısını ayır. Gruplama kuralını açıkça belgele.
+
+## 4. Yeni COM modülleri
+
+- [ ] Önce MecModTypeLib.tlb içindeki PartDocument, Part, Bodies ve Body IDL’lerini doğrula. AsPartDocument ve gövde listeleme ile başla.
+- [ ] HybridBody, Parameters, Relations, Selection ve Search desteğini ekle.
+- [ ] Position, dönüşüm matrisleri, Analyze ve ölçümler için birim ve koordinat sistemi testleri yap. SAFEARRAY sınırlarını doğrula.
+- [ ] Geometry, ShapeFactory, görüntüleme ve ekran görüntüsü API’lerini ihtiyaca göre ekle. Her modüle küçük bir örnek ve gerçek CATIA test kaydı ekle.
+
+## 5. NuGet yayını
+
+- [ ] Windows CI’da derleme, bağımsız testler ve pack çalıştır. Lisanslı CATIA gerektiren entegrasyon testlerini ayrı tut.
+- [ ] Temiz bir tüketici projesinde yerel paketi kur. XML dokümantasyonu, README, simgeler, bağımlılıklar ve paket içeriğini doğrula.
+- [ ] Paket kimliği, sürüm, depo adresi, kod lisansı ve kullanılan CATIA sözleşmesinin üçüncü taraf geliştirme/dağıtım kapsamını doğrula. Açık kaynak lisansı veya dağıtım yetkisi varsayma.
+- [ ] Kullanıcının açık yayın talimatıyla NuGet.org ön sürümünü yayımla. Desteklenen sürümleri gerçek test sonuçlarına göre belirt.
+
+## Bir sonraki agent için ilk görev metni
+
+> CadBridge’in mevcut kaynaklarını incele. Yol haritasındaki 1. adım bitti; kalan işler "1. adımdan kalan işler" listesinde. Sıradaki açık iş: `GetTree` süresinin kaynağını ölç. `--benchmark` aracını kullan, COM mimarisini değiştirmeden önce ölçüm ekle. Release derleme ve uygun testleri çalıştır. CATIA yoksa çalıştırılabilir ölçüm komutunu ve beklenen rapor şemasını ver. Ölçmediğin sonuçları raporlama. Proje durumunu güncelle.

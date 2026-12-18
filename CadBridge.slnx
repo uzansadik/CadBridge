@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/samples/" />
+  <Folder Name="/samples/CadBridge.Catia.ConsoleSample/">
+    <Project Path="samples/CadBridge.Catia.ConsoleSample/CadBridge.ConsoleSample.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/CadBridge.Catia/CadBridge.Catia.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CadBridge.Catia.IntegrationTests/CadBridge.Catia.IntegrationTests.csproj" />
+    <Project Path="tests/CadBridge.Catia.UnitTests/CadBridge.Catia.UnitTests.csproj" />
+  </Folder>
+</Solution>

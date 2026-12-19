@@ -12,7 +12,52 @@ En önemli bulgu: `GetTree` süresinin **%99,97'si COM çağrılarının içinde
 
 Bellek tarafında her `GetTree` tam olarak **8722 referans** izlemeye alır. Senaryo A'da oturumun referans listesi tur başına 8722 ile büyür, 61060'a kadar çıkar ve sıkıştırma ile temizlenir. Senaryo B'de her tur yeni oturum açıldığı için birikim olmuyor, sayaç sabit 8728'de kalır.
 
-Sıradaki iş, 3. adımın ikinci maddesi: BSTR setter'ları ve Product metadata davranışı.
+Sıradaki iş, 4. adım: yeni COM modülleri.
+
+## 3. adım özeti
+
+3. adımın üç maddesi de kapandı. Belge yaşam döngüsü (Open, Add, Read, NewFrom, SaveAs, Close, STEP export) geçici kopyalarla doğrulandı. Product metadata setter'ları CATIA V5 B32 tip kitaplığından okunan DISPID'lerle eklendi ve deneme montajında doğrulandı. BOM gruplama kuralı belirlendi, kullanım adedi ile benzersiz referans sayısı ayrıldı ve ağaç anlık görüntüsü revizyonu taşımaya başladı.
+
+## Tip kitaplığı okuyucu
+
+Setter DISPID'leri tahmin edilmedi. Örnek programın `--type-lib` modu `PSTypeLib.tlb` ve `InfTypeLib.tlb` dosyalarından arayüz üyelerini DISPID ve invoke türüyle döküyor. OleView'ın scriptable hâli gibi çalışıyor, yalnızca okuyor ve kod üretmiyor.
+
+```powershell
+CadBridge.ConsoleSample.exe --type-lib "C:\Program Files\Dassault Systemes\B32\win_b64\code\bin\PSTypeLib.tlb" --interface Product
+```
+
+B32'de `Product` arayüzünde put içeren alanlar: PartNumber (0x6005000B), Revision (0x6005000D), Definition (0x6005000F), Nomenclature (0x60050011), DescriptionRef (0x60050015), DescriptionInst (0x60050017). Taban nesnede Name (0x60040002). `Source` (0x60050013) de put içeriyor ama tipi belirlenemediği için eklenmedi.
+
+## Product metadata setter'ları ve BOM
+
+19 Aralık 2026'da canlı CATIA B32'ye karşı `CatiaProductAssemblyTests` ile doğrulandı.
+
+| Yetenek | Sonuç |
+|---|---|
+| `PartNumber`, `Revision`, `Nomenclature`, `Definition`, `DescriptionRef` yazma | Yazılıyor ve geri okunuyor |
+| `DescriptionInst` yazma | Yalnızca bileşende etkili, kök üründe boş kalıyor |
+| Instance adı değiştirme | Çalışıyor |
+| Bileşen ekleme ve kaldırma | Çalışıyor |
+
+### Gruplama kuralı
+
+`ProductTreeSummary.GroupingRule`: **referans ürünün parça numarası ve revizyonu sırayla karşılaştırılır, kök düğüm satır sayılmaz.** Kullanım adedi ile benzersiz referans sayısı ayrı ayrı raporlanıyor:
+
+| Gösterge | Anlamı |
+|---|---|
+| `InstanceCount` | Kullanılan toplam instance sayısı, kök hariç |
+| `UniqueReferenceCount` | Benzersiz referans sayısı, yani BOM satır sayısı |
+| `BomEntries` | Her satırda parça numarası, revizyon, kullanım adedi ve instance adları |
+
+Ağaç anlık görüntüsü artık referans ürünün revizyonunu da taşıyor (`ProductTreeNode.Revision`). Bu, ağaç okumasına düğüm başına bir COM çağrısı ekliyor; maliyet ölçüldü ve aşağıda kayıtlı.
+
+### Ölçülen CATIA davranışları
+
+- **Bir belge içinde parça numarası benzersizdir.** `AddNewProduct` numarayı otomatik benzersizleştiriyor ve alınmış bir numarayı yazmak sessizce yok sayılıyor. Bu yüzden aynı belgede aynı parça numarası, farklı revizyonlu iki referans kurulamıyor; bu senaryo birim testiyle kural düzeyinde doğrulanıyor.
+- **`DescriptionInst` yalnızca bileşende vardır.** Kök üründe yazma etkisizdir.
+- **Testler sıralı çalışmalı.** xunit test sınıflarını paralel koşuyor ve hepsi aynı CATIA oturumunu paylaşıyor. Paralel çalışmada bir sınıfın aktif belgeyi değiştirmesi ya da belge kapatması diğer sınıfın testlerini kırıyordu. Entegrasyon projesine `[assembly: CollectionBehavior(DisableTestParallelization = true)]` eklendi.
+
+## Belge yaşam döngüsü testleri
 
 ## Belge yaşam döngüsü testleri
 

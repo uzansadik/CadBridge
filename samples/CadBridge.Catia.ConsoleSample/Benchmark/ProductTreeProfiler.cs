@@ -66,15 +66,10 @@ internal sealed class ProductTreeProfiler
 
     /// <summary>
     /// Gets the measured duration of all COM calls.
+    /// The profiler can be shared between rounds, so the value
+    /// accumulates over every round it recorded.
     /// </summary>
     internal double CallDurationMs => _profiler.TotalDurationMs;
-
-    /// <summary>
-    /// Gets the duration that is not covered by a COM call.
-    /// It contains the managed tree construction.
-    /// </summary>
-    internal double UnattributedDurationMs =>
-        DurationMs - CallDurationMs;
 
     private void Execute(Product root)
     {
@@ -99,6 +94,7 @@ internal sealed class ProductTreeProfiler
         _profiler.Record("Name", start);
 
         string partNumber;
+        string revision;
 
         if (isRoot)
         {
@@ -107,6 +103,12 @@ internal sealed class ProductTreeProfiler
             partNumber = product.PartNumber;
 
             _profiler.Record("PartNumber", start);
+
+            start = _profiler.Timestamp;
+
+            revision = product.Revision;
+
+            _profiler.Record("Revision", start);
         }
         else
         {
@@ -121,6 +123,12 @@ internal sealed class ProductTreeProfiler
             partNumber = reference.PartNumber;
 
             _profiler.Record("PartNumber", start);
+
+            start = _profiler.Timestamp;
+
+            revision = reference.Revision;
+
+            _profiler.Record("Revision", start);
         }
 
         start = _profiler.Timestamp;
@@ -151,6 +159,9 @@ internal sealed class ProductTreeProfiler
         return new ProductTreeNode(
             name,
             partNumber,
-            children.AsReadOnly());
+            children.AsReadOnly())
+        {
+            Revision = revision,
+        };
     }
 }

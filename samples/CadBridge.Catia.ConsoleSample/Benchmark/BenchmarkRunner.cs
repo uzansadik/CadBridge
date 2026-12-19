@@ -705,6 +705,10 @@ internal static class BenchmarkRunner
             round <= options.ProfileIterations;
             round++)
         {
+            long callsBefore = profiler.CallCount;
+
+            double callMsBefore = profiler.TotalDurationMs;
+
             var result = ProductTreeProfiler.Profile(
                 document.Product,
                 profiler);
@@ -715,6 +719,10 @@ internal static class BenchmarkRunner
 
             totalDuration += result.DurationMs;
 
+            long calls = profiler.CallCount - callsBefore;
+
+            double callMs = profiler.TotalDurationMs - callMsBefore;
+
             Console.WriteLine(
                 string.Format(
                     CultureInfo.InvariantCulture,
@@ -722,9 +730,9 @@ internal static class BenchmarkRunner
                     "call time {3:F2} ms | other {4:F2} ms",
                     round,
                     result.DurationMs,
-                    profiler.CallCount,
-                    result.CallDurationMs,
-                    result.UnattributedDurationMs));
+                    calls,
+                    callMs,
+                    result.DurationMs - callMs));
         }
 
         double rounds = options.ProfileIterations;

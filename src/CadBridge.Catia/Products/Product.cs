@@ -20,34 +20,58 @@ public sealed class Product : CatiaObject
     internal IComProduct ComObject => Com;
 
     /// <summary>
-    /// Gets the part number of the reference product.
+    /// Gets or sets the part number of the reference product.
     /// </summary>
-    public string PartNumber => Com.PartNumber;
+    public string PartNumber
+    {
+        get => Com.PartNumber;
+        set => Com.PartNumber = value;
+    }
 
     /// <summary>
-    /// Gets the revision of the reference product.
+    /// Gets or sets the revision of the reference product.
     /// </summary>
-    public string Revision => Com.Revision;
+    public string Revision
+    {
+        get => Com.Revision;
+        set => Com.Revision = value;
+    }
 
     /// <summary>
-    /// Gets the definition of the reference product.
+    /// Gets or sets the definition of the reference product.
     /// </summary>
-    public string Definition => Com.Definition;
+    public string Definition
+    {
+        get => Com.Definition;
+        set => Com.Definition = value;
+    }
 
     /// <summary>
-    /// Gets the nomenclature of the reference product.
+    /// Gets or sets the nomenclature of the reference product.
     /// </summary>
-    public string Nomenclature => Com.Nomenclature;
+    public string Nomenclature
+    {
+        get => Com.Nomenclature;
+        set => Com.Nomenclature = value;
+    }
 
     /// <summary>
-    /// Gets the reference product description.
+    /// Gets or sets the reference product description.
     /// </summary>
-    public string DescriptionRef => Com.DescriptionRef;
+    public string DescriptionRef
+    {
+        get => Com.DescriptionRef;
+        set => Com.DescriptionRef = value;
+    }
 
     /// <summary>
-    /// Gets the component instance description.
+    /// Gets or sets the component instance description.
     /// </summary>
-    public string DescriptionInst => Com.DescriptionInst;
+    public string DescriptionInst
+    {
+        get => Com.DescriptionInst;
+        set => Com.DescriptionInst = value;
+    }
 
     /// <summary>
     /// Gets the associated reference product.

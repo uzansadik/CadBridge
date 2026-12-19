@@ -9,6 +9,16 @@ namespace CadBridge.Catia.Products;
 public sealed record ProductTreeSummary
 {
     /// <summary>
+    /// The rule that groups the bill of material lines.
+    /// The part number and the revision of the reference product are
+    /// compared ordinally. The root node is not a line item.
+    /// </summary>
+    public const string GroupingRule =
+        "Grouped by the part number and the revision of the " +
+        "reference product, compared ordinally. The root node is " +
+        "not a line item.";
+
+    /// <summary>
     /// Gets the total number of nodes in the tree, including the root node.
     /// </summary>
     public int TotalNodeCount { get; init; }
@@ -41,9 +51,28 @@ public sealed record ProductTreeSummary
     public int UniquePartNumberCount { get; init; }
 
     /// <summary>
+    /// Gets the number of component instances in the tree.
+    /// The root node is not an instance.
+    /// </summary>
+    public int InstanceCount { get; init; }
+
+    /// <summary>
+    /// Gets the number of distinct references in the tree.
+    /// It is the number of bill of material lines.
+    /// </summary>
+    public int UniqueReferenceCount { get; init; }
+
+    /// <summary>
+    /// Gets the grouped bill of material lines.
+    /// The lines are ordered by the first occurrence in the tree.
+    /// </summary>
+    public IReadOnlyList<ProductTreeBomEntry> BomEntries { get; init; } = [];
+
+    /// <summary>
     /// Gets the SHA-256 signature of the ordered tree content.
     /// Two snapshots of the same tree always produce the same signature.
-    /// A different order, hierarchy, name or part number changes it.
+    /// A different order, hierarchy, name, part number or revision
+    /// changes it.
     /// </summary>
     public string Signature { get; init; } = string.Empty;
 
@@ -61,8 +90,15 @@ public sealed record ProductTreeSummary
 
         var partNumbers = new HashSet<string>(StringComparer.Ordinal);
 
+        var lines = new Dictionary<
+            (string PartNumber, string Revision),
+            BomLine>(new BomKeyComparer());
+
+        var lineOrder = new List<(string PartNumber, string Revision)>();
+
         int totalNodeCount = 0;
         int leafNodeCount = 0;
+        int instanceCount = 0;
         int maxDepth = 0;
         int maxChildCount = 0;
 
@@ -91,13 +127,31 @@ public sealed record ProductTreeSummary
 
             partNumbers.Add(node.PartNumber);
 
+            if (depth > 0)
+            {
+                instanceCount++;
+
+                var key = (node.PartNumber, node.Revision);
+
+                if (!lines.TryGetValue(key, out var line))
+                {
+                    line = new BomLine();
+
+                    lines[key] = line;
+
+                    lineOrder.Add(key);
+                }
+
+                line.UsageCount++;
+
+                line.InstanceNames.Add(node.Name);
+            }
+
             canonical
-                .Append(depth)
-                .Append('|')
-                .Append(Escape(node.Name))
-                .Append('|')
-                .Append(Escape(node.PartNumber))
-                .Append('\n');
+                .Append(depth).Append('|')
+                .Append(Escape(node.Name)).Append('|')
+                .Append(Escape(node.PartNumber)).Append('|')
+                .Append(Escape(node.Revision)).Append('\n');
 
             if (children is null)
             {
@@ -110,6 +164,21 @@ public sealed record ProductTreeSummary
             }
         }
 
+        var entries = new List<ProductTreeBomEntry>(lineOrder.Count);
+
+        foreach (var key in lineOrder)
+        {
+            var line = lines[key];
+
+            entries.Add(new ProductTreeBomEntry
+            {
+                PartNumber = key.PartNumber,
+                Revision = key.Revision,
+                UsageCount = line.UsageCount,
+                InstanceNames = line.InstanceNames.ToArray(),
+            });
+        }
+
         return new ProductTreeSummary
         {
             TotalNodeCount = totalNodeCount,
@@ -118,6 +187,9 @@ public sealed record ProductTreeSummary
             MaxDepth = maxDepth,
             MaxChildCount = maxChildCount,
             UniquePartNumberCount = partNumbers.Count,
+            InstanceCount = instanceCount,
+            UniqueReferenceCount = entries.Count,
+            BomEntries = entries,
             Signature = ComputeSignature(canonical.ToString()),
         };
     }
@@ -142,5 +214,38 @@ public sealed record ProductTreeSummary
             .Replace("|", "\\|", StringComparison.Ordinal)
             .Replace("\r", "\\r", StringComparison.Ordinal)
             .Replace("\n", "\\n", StringComparison.Ordinal);
+    }
+
+    private sealed class BomLine
+    {
+        internal int UsageCount { get; set; }
+
+        internal List<string> InstanceNames { get; } = [];
+    }
+
+    private sealed class BomKeyComparer :
+        IEqualityComparer<(string PartNumber, string Revision)>
+    {
+        public bool Equals(
+            (string PartNumber, string Revision) left,
+            (string PartNumber, string Revision) right)
+        {
+            return string.Equals(
+                left.PartNumber,
+                right.PartNumber,
+                StringComparison.Ordinal)
+                && string.Equals(
+                    left.Revision,
+                    right.Revision,
+                    StringComparison.Ordinal);
+        }
+
+        public int GetHashCode(
+            (string PartNumber, string Revision) key)
+        {
+            return HashCode.Combine(
+                StringComparer.Ordinal.GetHashCode(key.PartNumber),
+                StringComparer.Ordinal.GetHashCode(key.Revision));
+        }
     }
 }

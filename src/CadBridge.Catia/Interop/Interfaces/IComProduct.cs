@@ -19,6 +19,9 @@ internal interface IComProduct
     {
         [return: MarshalAs(UnmanagedType.BStr)]
         get;
+
+        [param: MarshalAs(UnmanagedType.BStr)]
+        set;
     }
 
     [DispId(0x6005000D)]
@@ -26,6 +29,9 @@ internal interface IComProduct
     {
         [return: MarshalAs(UnmanagedType.BStr)]
         get;
+
+        [param: MarshalAs(UnmanagedType.BStr)]
+        set;
     }
 
     [DispId(0x6005000F)]
@@ -33,6 +39,9 @@ internal interface IComProduct
     {
         [return: MarshalAs(UnmanagedType.BStr)]
         get;
+
+        [param: MarshalAs(UnmanagedType.BStr)]
+        set;
     }
 
     [DispId(0x60050011)]
@@ -40,6 +49,9 @@ internal interface IComProduct
     {
         [return: MarshalAs(UnmanagedType.BStr)]
         get;
+
+        [param: MarshalAs(UnmanagedType.BStr)]
+        set;
     }
 
     [DispId(0x60050015)]
@@ -47,6 +59,9 @@ internal interface IComProduct
     {
         [return: MarshalAs(UnmanagedType.BStr)]
         get;
+
+        [param: MarshalAs(UnmanagedType.BStr)]
+        set;
     }
 
     [DispId(0x60050017)]
@@ -54,6 +69,9 @@ internal interface IComProduct
     {
         [return: MarshalAs(UnmanagedType.BStr)]
         get;
+
+        [param: MarshalAs(UnmanagedType.BStr)]
+        set;
     }
 
     [DispId(0x6005001A)]

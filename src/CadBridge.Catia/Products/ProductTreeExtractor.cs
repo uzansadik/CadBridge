@@ -13,9 +13,21 @@ internal static class ProductTreeExtractor
     {
         string name = product.Name;
 
-        string partNumber = isRoot
-            ? product.PartNumber
-            : product.ReferenceProduct.PartNumber;
+        string partNumber;
+        string revision;
+
+        if (isRoot)
+        {
+            partNumber = product.PartNumber;
+            revision = product.Revision;
+        }
+        else
+        {
+            Product reference = product.ReferenceProduct;
+
+            partNumber = reference.PartNumber;
+            revision = reference.Revision;
+        }
 
         var products = product.Products;
 
@@ -33,6 +45,9 @@ internal static class ProductTreeExtractor
         return new ProductTreeNode(
             name,
             partNumber,
-            children.AsReadOnly());
+            children.AsReadOnly())
+        {
+            Revision = revision,
+        };
     }
 }

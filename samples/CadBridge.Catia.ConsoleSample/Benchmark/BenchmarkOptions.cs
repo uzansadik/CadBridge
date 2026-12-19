@@ -46,6 +46,18 @@ internal sealed class BenchmarkOptions
     internal bool RunsDocumentProbe { get; init; }
 
     /// <summary>
+    /// Gets the path of the type library to inspect.
+    /// It is null when the type library mode does not run.
+    /// </summary>
+    internal string? TypeLibraryPath { get; init; }
+
+    /// <summary>
+    /// Gets the name of the interface to print.
+    /// It is null when every interface is printed.
+    /// </summary>
+    internal string? InterfaceName { get; init; }
+
+    /// <summary>
     /// Gets whether the probe activates a non product document.
     /// It changes the active document of the CATIA session for a
     /// moment and restores it afterwards.

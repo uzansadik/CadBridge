@@ -23,10 +23,14 @@ public abstract class CatiaObject
     }
 
     /// <summary>
-    /// Gets the name of the CATIA object.
+    /// Gets or sets the name of the CATIA object.
+    /// For a product this is the instance name.
     /// </summary>
-    public string Name =>
-        ((IComAnyObject)_reference.Value).Name;
+    public string Name
+    {
+        get => ((IComAnyObject)_reference.Value).Name;
+        set => ((IComAnyObject)_reference.Value).Name = value;
+    }
 
     /// <summary>
     /// Gets diagnostic counters of the session that owns this object.

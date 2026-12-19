@@ -26,6 +26,9 @@ internal interface IComAnyObject
     {
         [return: MarshalAs(UnmanagedType.BStr)]
         get;
+
+        [param: MarshalAs(UnmanagedType.BStr)]
+        set;
     }
 
     [DispId(0x60040004)]

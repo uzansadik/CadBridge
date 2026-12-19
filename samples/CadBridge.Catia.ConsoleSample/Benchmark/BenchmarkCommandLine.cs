@@ -45,7 +45,7 @@ internal static class BenchmarkCommandLine
     {
         return args.Any(argument =>
             argument is "--benchmark" or "-b" or "--profile"
-                or "--probe-documents");
+                or "--probe-documents" or "--type-lib");
     }
 
     /// <summary>
@@ -69,6 +69,8 @@ internal static class BenchmarkCommandLine
         bool runsProfile = false;
         bool runsDocumentProbe = false;
         bool activatesNonProductDocument = false;
+        string? typeLibraryPath = null;
+        string? interfaceName = null;
 
         for (int index = 0; index < args.Length; index++)
         {
@@ -93,6 +95,36 @@ internal static class BenchmarkCommandLine
 
                 case "--activate":
                     activatesNonProductDocument = true;
+                    break;
+
+                case "--type-lib":
+                    if (!TryReadValue(
+                        args,
+                        ref index,
+                        inlineValue,
+                        out output))
+                    {
+                        error = "Invalid value for --type-lib.";
+                        return false;
+                    }
+
+                    typeLibraryPath = output;
+
+                    break;
+
+                case "--interface":
+                    if (!TryReadValue(
+                        args,
+                        ref index,
+                        inlineValue,
+                        out output))
+                    {
+                        error = "Invalid value for --interface.";
+                        return false;
+                    }
+
+                    interfaceName = output;
+
                     break;
 
                 case "--iterations":
@@ -209,6 +241,8 @@ internal static class BenchmarkCommandLine
             RunsProfile = runsProfile,
             RunsDocumentProbe = runsDocumentProbe,
             ActivatesNonProductDocument = activatesNonProductDocument,
+            TypeLibraryPath = typeLibraryPath,
+            InterfaceName = interfaceName,
         };
 
         return true;

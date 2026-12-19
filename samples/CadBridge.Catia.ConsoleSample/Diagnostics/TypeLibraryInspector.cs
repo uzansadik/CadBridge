@@ -1,0 +1,118 @@
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+
+namespace CadBridge.Catia.ConsoleSample.Diagnostics;
+
+/// <summary>
+/// Reads a COM type library and prints the members of an interface
+/// with their DISPID and invoke kind.
+/// This is the scriptable equivalent of the OleView type library
+/// browser. It only reads the library, it never generates code.
+/// </summary>
+internal static class TypeLibraryInspector
+{
+    [DllImport(
+        "oleaut32.dll",
+        CharSet = CharSet.Unicode,
+        PreserveSig = false)]
+    private static extern void LoadTypeLibEx(
+        string typeLibFile,
+        int regKind,
+        out ITypeLib typeLib);
+
+    internal static void Run(string typeLibPath, string? interfaceName)
+    {
+        LoadTypeLibEx(typeLibPath, 2, out var typeLib);
+
+        Console.WriteLine($"Type library: {typeLibPath}");
+        Console.WriteLine(
+            $"Type infos: {typeLib.GetTypeInfoCount()}");
+
+        for (int index = 0;
+            index < typeLib.GetTypeInfoCount();
+            index++)
+        {
+            typeLib.GetDocumentation(
+                index,
+                out string name,
+                out _,
+                out _,
+                out _);
+
+            bool matches = interfaceName is null
+                || string.Equals(
+                    name,
+                    interfaceName,
+                    StringComparison.OrdinalIgnoreCase);
+
+            if (!matches)
+            {
+                if (interfaceName is null)
+                {
+                    Console.WriteLine($"  [{index}] {name}");
+                }
+
+                continue;
+            }
+
+            typeLib.GetTypeInfo(index, out ITypeInfo typeInfo);
+
+            Console.WriteLine();
+            Console.WriteLine($"=== {name} ===");
+
+            DumpMembers(typeInfo);
+        }
+    }
+
+    private static void DumpMembers(ITypeInfo typeInfo)
+    {
+        typeInfo.GetTypeAttr(out IntPtr typeAttrPointer);
+
+        var typeAttr = Marshal.PtrToStructure<TYPEATTR>(
+            typeAttrPointer);
+
+        Console.WriteLine($"Kind: {typeAttr.typekind}");
+
+        int functionCount = typeAttr.cFuncs;
+
+        typeInfo.ReleaseTypeAttr(typeAttrPointer);
+
+        for (int index = 0; index < functionCount; index++)
+        {
+            typeInfo.GetFuncDesc(index, out IntPtr pointer);
+
+            try
+            {
+                var funcDesc = Marshal.PtrToStructure<FUNCDESC>(pointer);
+
+                var names = new string[funcDesc.cParams + 1];
+
+                typeInfo.GetNames(
+                    funcDesc.memid,
+                    names,
+                    names.Length,
+                    out int nameCount);
+
+                string memberName = nameCount > 0
+                    ? names[0]
+                    : "(unnamed)";
+
+                string invoke = funcDesc.invkind switch
+                {
+                    INVOKEKIND.INVOKE_PROPERTYGET => "get",
+                    INVOKEKIND.INVOKE_PROPERTYPUT => "put",
+                    INVOKEKIND.INVOKE_PROPERTYPUTREF => "putref",
+                    _ => "method",
+                };
+
+                Console.WriteLine(
+                    $"  0x{funcDesc.memid:X8} {invoke,-6} " +
+                    $"{memberName} ({funcDesc.cParams} params)");
+            }
+            finally
+            {
+                typeInfo.ReleaseFuncDesc(pointer);
+            }
+        }
+    }
+}

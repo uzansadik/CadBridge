@@ -243,7 +243,7 @@ public class CatiaLifecycleTests
         public object Parent =>
             throw new NotSupportedException();
 
-        public string Name => "Fake";
+        public string Name { get; set; } = "Fake";
 
         public object GetItem(ref string idName) =>
             throw new NotSupportedException();
@@ -279,6 +279,8 @@ public class CatiaLifecycleTests
                     "The server is not available.",
                     ServerUnavailable);
             }
+
+            set => throw new NotSupportedException();
         }
 
         public object GetItem(ref string idName) =>

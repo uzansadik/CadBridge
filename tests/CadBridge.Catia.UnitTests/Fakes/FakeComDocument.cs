@@ -24,9 +24,16 @@ internal sealed class FakeComDocument : IComDocument, IComAnyObject
 
             return _name;
         }
+
+        set
+        {
+            Guard();
+
+            _name = value;
+        }
     }
 
-    private readonly string _name;
+    private string _name;
 
     /// <summary>
     /// Makes every further call fail with the given exception.

@@ -12,6 +12,12 @@ public sealed record ProductTreeNode(
     IReadOnlyList<ProductTreeNode> Children)
 {
     /// <summary>
+    /// Gets the revision of the reference product.
+    /// It is empty when the revision was not read.
+    /// </summary>
+    public string Revision { get; init; } = string.Empty;
+
+    /// <summary>
     /// Gets the number of direct child products.
     /// </summary>
     public int ChildCount => Children.Count;

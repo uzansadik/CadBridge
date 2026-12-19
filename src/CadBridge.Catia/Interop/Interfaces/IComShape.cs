@@ -7,13 +7,4 @@ namespace CadBridge.Catia.Interop.Interfaces;
 [InterfaceType(ComInterfaceType.InterfaceIsIDispatch)]
 internal interface IComShape
 {
-    [DispId(0x60040002)]
-    string Name
-    {
-        [return: MarshalAs(UnmanagedType.BStr)]
-        get;
-
-        [param: MarshalAs(UnmanagedType.BStr)]
-        set;
-    }
 }

@@ -16,4 +16,11 @@ internal interface IComGeometricElement
         [param: MarshalAs(UnmanagedType.BStr)]
         set;
     }
+
+    [DispId(0x60050000)]
+    int GeometricType
+    {
+        [return: MarshalAs(UnmanagedType.I4)]
+        get;
+    }
 }

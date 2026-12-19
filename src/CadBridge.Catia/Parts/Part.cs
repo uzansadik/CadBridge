@@ -2,6 +2,7 @@ using CadBridge.Catia.Interop;
 using CadBridge.Catia.Interop.Interfaces;
 using CadBridge.Catia.Parameters;
 using CadBridge.Catia.Relations;
+using CadBridge.Catia.Sketches;
 
 namespace CadBridge.Catia.Parts;
 
@@ -57,6 +58,17 @@ public sealed class Part : CatiaObject
     /// </summary>
     public RelationCollection Relations =>
         new RelationCollection(Session, Com.Relations);
+
+    /// <summary>
+    /// Gets the constraints of the part.
+    /// </summary>
+    public ConstraintCollection Constraints =>
+        new ConstraintCollection(Session, Com.Constraints);
+
+    /// <summary>
+    /// Gets the density of the part.
+    /// </summary>
+    public double Density => Com.Density;
 
     /// <summary>
     /// Gets or sets the main body of the part.

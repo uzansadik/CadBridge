@@ -45,10 +45,24 @@ internal interface IComPart
         get;
     }
 
+    [DispId(0x6005000B)]
+    IComConstraints Constraints
+    {
+        [return: MarshalAs(UnmanagedType.Interface)]
+        get;
+    }
+
     [DispId(0x6005000C)]
     IComRelations Relations
     {
         [return: MarshalAs(UnmanagedType.Interface)]
+        get;
+    }
+
+    [DispId(0x60050012)]
+    double Density
+    {
+        [return: MarshalAs(UnmanagedType.R8)]
         get;
     }
 

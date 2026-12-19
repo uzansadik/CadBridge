@@ -13,4 +13,11 @@ internal interface IComBody
         [return: MarshalAs(UnmanagedType.Interface)]
         get;
     }
+
+    [DispId(0x60050001)]
+    IComSketches Sketches
+    {
+        [return: MarshalAs(UnmanagedType.Interface)]
+        get;
+    }
 }

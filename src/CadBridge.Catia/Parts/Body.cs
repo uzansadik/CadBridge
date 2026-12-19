@@ -1,5 +1,6 @@
 using CadBridge.Catia.Interop;
 using CadBridge.Catia.Interop.Interfaces;
+using CadBridge.Catia.Sketches;
 
 namespace CadBridge.Catia.Parts;
 
@@ -22,4 +23,10 @@ public sealed class Body : CatiaObject
     /// </summary>
     public ShapeCollection Shapes =>
         new ShapeCollection(Session, ComObject.Shapes);
+
+    /// <summary>
+    /// Gets the sketches of the body.
+    /// </summary>
+    public SketchCollection Sketches =>
+        new SketchCollection(Session, ComObject.Sketches);
 }

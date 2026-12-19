@@ -12,6 +12,10 @@ namespace CadBridge.Catia.IntegrationTests;
 /// </summary>
 public class CatiaDocumentLifecycleTests
 {
+    private const string SourceVariable = "CADBRIDGE_STEP_SOURCE";
+
+    private const string TemporaryMarker = "CadBridgeLifecycle";
+
     private static readonly string[] Formats =
     {
         "STEP",
@@ -37,6 +41,8 @@ public class CatiaDocumentLifecycleTests
 
                 try
                 {
+                    CloseLeftovers(application);
+
                     int documentsBefore = application.Documents.Count;
 
                     string source = Path.Combine(
@@ -47,47 +53,70 @@ public class CatiaDocumentLifecycleTests
                         directory,
                         "Copy.CATProduct");
 
-                    var created = application.Documents.Add("Product");
+                    Document? created = null;
+                    Document? opened = null;
+                    Document? read = null;
+                    Document? derived = null;
+                    Document? reopened = null;
 
-                    created.SaveAs(source);
+                    try
+                    {
+                        created = application.Documents.Add("Product");
 
-                    Assert.True(
-                        File.Exists(source),
-                        "SaveAs did not create the file.");
+                        created.SaveAs(source);
 
-                    created.Close();
+                        Assert.True(
+                            File.Exists(source),
+                            "SaveAs did not create the file.");
 
-                    var opened = application.Documents.Open(source);
+                        created.Close();
+                        created = null;
 
-                    Assert.NotEmpty(opened.Name);
-                    Assert.EndsWith(
-                        "Source.CATProduct",
-                        opened.FullName,
-                        StringComparison.OrdinalIgnoreCase);
+                        opened = application.Documents.Open(source);
 
-                    opened.Close();
+                        Assert.NotEmpty(opened.Name);
+                        Assert.EndsWith(
+                            "Source.CATProduct",
+                            opened.FullName,
+                            StringComparison.OrdinalIgnoreCase);
 
-                    var read = application.Documents.Read(source);
+                        opened.Close();
+                        opened = null;
 
-                    Assert.NotEmpty(read.Name);
+                        read = application.Documents.Read(source);
 
-                    read.Close();
+                        Assert.NotEmpty(read.Name);
 
-                    var derived = application.Documents.NewFrom(source);
+                        read.Close();
+                        read = null;
 
-                    derived.SaveAs(copy);
+                        derived = application.Documents.NewFrom(source);
 
-                    Assert.True(
-                        File.Exists(copy),
-                        "SaveAs of the derived document did not create the file.");
+                        derived.SaveAs(copy);
 
-                    derived.Close();
+                        Assert.True(
+                            File.Exists(copy),
+                            "SaveAs of the derived document did not create " +
+                            "the file.");
 
-                    var reopened = application.Documents.Open(copy);
+                        derived.Close();
+                        derived = null;
 
-                    Assert.NotEmpty(reopened.Name);
+                        reopened = application.Documents.Open(copy);
 
-                    reopened.Close();
+                        Assert.NotEmpty(reopened.Name);
+
+                        reopened.Close();
+                        reopened = null;
+                    }
+                    finally
+                    {
+                        CloseQuietly(reopened);
+                        CloseQuietly(derived);
+                        CloseQuietly(read);
+                        CloseQuietly(opened);
+                        CloseQuietly(created);
+                    }
 
                     Assert.Equal(
                         documentsBefore,
@@ -194,56 +223,106 @@ public class CatiaDocumentLifecycleTests
         });
     }
 
-    private static string CreateTemporaryDirectory()
-    {
-        string directory = Path.Combine(
-            Path.GetTempPath(),
-            "CadBridgeLifecycle-" + Guid.NewGuid().ToString("N"));
-
-        Directory.CreateDirectory(directory);
-
-        return directory;
-    }
-
     /// <summary>
-    /// Finds a file that can be exported to STEP.
-    /// An open part that is backed by a file on disk is preferred.
-    /// The active document is the fallback, because an assembly carries
-    /// the geometry of its children.
+    /// Closes the documents that a failed earlier run left behind.
+    /// They all point into a temporary directory of this test.
     /// </summary>
-    private static string? FindExportableSource(
-        CatiaApplication application)
+    private static void CloseLeftovers(CatiaApplication application)
     {
+        var leftovers = new List<Document>();
+
         foreach (var document in application.Documents)
         {
-            if (!string.Equals(
-                document.DocumentType,
-                "CATPart",
-                StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
             string path = document.FullName;
 
-            if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
+            if (!string.IsNullOrWhiteSpace(path)
+                && path.Contains(
+                    TemporaryMarker,
+                    StringComparison.OrdinalIgnoreCase))
             {
-                return path;
+                leftovers.Add(document);
             }
+        }
+
+        foreach (var document in leftovers)
+        {
+            CloseQuietly(document);
+        }
+    }
+
+    private static void CloseQuietly(Document? document)
+    {
+        if (document is null)
+        {
+            return;
         }
 
         try
         {
-            string active = application.ActiveDocument.FullName;
-
-            if (!string.IsNullOrWhiteSpace(active) && File.Exists(active))
-            {
-                return active;
-            }
+            document.Close();
         }
         catch (Exception)
         {
-            // The active document may not be readable.
+            // The document may already be closed.
+        }
+    }
+
+    /// <summary>
+    /// Finds a file that can be exported to STEP.
+    /// </summary>
+    private static string? FindExportableSource(
+        CatiaApplication application)
+    {
+        string? configured = Environment.GetEnvironmentVariable(
+            SourceVariable);
+
+        if (!string.IsNullOrWhiteSpace(configured)
+            && File.Exists(configured))
+        {
+            return configured;
+        }
+
+        var staleDirectories = new List<string>();
+
+        foreach (var document in application.Documents)
+        {
+            string path = document.FullName;
+
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                continue;
+            }
+
+            if (File.Exists(path))
+            {
+                return path;
+            }
+
+            string? directory = Path.GetDirectoryName(path);
+
+            if (!string.IsNullOrEmpty(directory)
+                && !staleDirectories.Contains(directory))
+            {
+                staleDirectories.Add(directory);
+            }
+        }
+
+        foreach (string directory in staleDirectories)
+        {
+            if (!Directory.Exists(directory))
+            {
+                continue;
+            }
+
+            var candidates = Directory.GetFiles(
+                directory,
+                "*.CATPart",
+                SearchOption.TopDirectoryOnly);
+
+            if (candidates.Length > 0)
+            {
+                return candidates[0];
+            }
         }
 
         return null;
@@ -260,6 +339,10 @@ public class CatiaDocumentLifecycleTests
         int partsOnDisk = 0;
         int products = 0;
         int productsOnDisk = 0;
+        int staleDirectories = 0;
+        int directoriesOnDisk = 0;
+
+        var seen = new List<string>();
 
         foreach (var document in application.Documents)
         {
@@ -299,13 +382,42 @@ public class CatiaDocumentLifecycleTests
                     productsOnDisk++;
                 }
             }
+
+            string? directory = Path.GetDirectoryName(path);
+
+            if (!string.IsNullOrEmpty(directory)
+                && !seen.Contains(directory))
+            {
+                seen.Add(directory);
+
+                staleDirectories++;
+
+                if (Directory.Exists(directory))
+                {
+                    directoriesOnDisk++;
+                }
+            }
         }
 
         return "No exportable source file was found. " +
             $"Open documents: {total}, " +
             $"CATPart: {parts} (with a path: {partsWithPath}, " +
             $"on disk: {partsOnDisk}), " +
-            $"CATProduct: {products} (on disk: {productsOnDisk}).";
+            $"CATProduct: {products} (on disk: {productsOnDisk}), " +
+            $"distinct directories: {staleDirectories} " +
+            $"(on disk: {directoriesOnDisk}). " +
+            $"Set {SourceVariable} to a part file to run this test.";
+    }
+
+    private static string CreateTemporaryDirectory()
+    {
+        string directory = Path.Combine(
+            Path.GetTempPath(),
+            "CadBridgeLifecycle-" + Guid.NewGuid().ToString("N"));
+
+        Directory.CreateDirectory(directory);
+
+        return directory;
     }
 
     private static void TryDelete(string directory)

@@ -151,50 +151,75 @@ public class CatiaDocumentLifecycleTests
 
                 try
                 {
-                    string? source = FindExportableSource(application);
+                    CloseLeftovers(application);
 
-                    Assert.True(
-                        source is not null,
-                        DescribeSources(application));
-
-                    string copy = Path.Combine(
+                    string source = Path.Combine(
                         directory,
-                        "SourceCopy" + Path.GetExtension(source!));
+                        "ExportSource.CATProduct");
 
                     string export = Path.Combine(
                         directory,
                         "Export.step");
 
-                    File.Copy(source!, copy, overwrite: true);
-
-                    var copied = application.Documents.Open(copy);
+                    Document? created = null;
+                    Document? copied = null;
 
                     try
                     {
+                        created = application.Documents.Add("Product");
+
+                        created.SaveAs(source);
+
+                        created.Close();
+                        created = null;
+
+                        copied = application.Documents.Open(source);
+
                         string? worked = null;
 
                         var failures = new List<string>();
 
-                        foreach (string format in Formats)
+                        worked = TryExport(copied, export, failures);
+
+                        if (worked is null)
                         {
-                            try
-                            {
-                                copied.ExportData(export, format);
+                            string? external = FindExportableSource(
+                                application);
 
-                                worked = format;
-
-                                break;
-                            }
-                            catch (COMException ex)
+                            if (external is not null)
                             {
-                                failures.Add($"{format}: {ex.Message}");
+                                string externalCopy = Path.Combine(
+                                    directory,
+                                    "ExternalCopy"
+                                    + Path.GetExtension(external));
+
+                                File.Copy(
+                                    external,
+                                    externalCopy,
+                                    overwrite: true);
+
+                                var externalDocument =
+                                    application.Documents.Open(externalCopy);
+
+                                try
+                                {
+                                    worked = TryExport(
+                                        externalDocument,
+                                        export,
+                                        failures);
+                                }
+                                finally
+                                {
+                                    externalDocument.Close();
+                                }
                             }
                         }
 
                         Assert.True(
                             worked is not null,
                             "No export format was accepted. " +
-                            string.Join(" | ", failures));
+                            string.Join(" | ", failures) +
+                            " " + DescribeSources(application));
 
                         Assert.True(
                             File.Exists(export),
@@ -208,7 +233,8 @@ public class CatiaDocumentLifecycleTests
                     }
                     finally
                     {
-                        copied.Close();
+                        CloseQuietly(copied);
+                        CloseQuietly(created);
                     }
                 }
                 finally
@@ -221,6 +247,31 @@ public class CatiaDocumentLifecycleTests
                 TryDelete(directory);
             }
         });
+    }
+
+    /// <summary>
+    /// Tries the known export formats and returns the one that worked.
+    /// </summary>
+    private static string? TryExport(
+        Document document,
+        string export,
+        List<string> failures)
+    {
+        foreach (string format in Formats)
+        {
+            try
+            {
+                document.ExportData(export, format);
+
+                return format;
+            }
+            catch (COMException ex)
+            {
+                failures.Add($"{format}: {ex.Message}");
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

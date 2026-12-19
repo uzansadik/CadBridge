@@ -16,4 +16,10 @@ public sealed class Body : CatiaObject
     }
 
     internal IComBody ComObject => View<IComBody>();
+
+    /// <summary>
+    /// Gets the shapes of the body.
+    /// </summary>
+    public ShapeCollection Shapes =>
+        new ShapeCollection(Session, ComObject.Shapes);
 }

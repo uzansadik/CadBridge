@@ -56,6 +56,44 @@ B32 oturumuna karşı 3/3 geçti:
 `Bodies.Item` için VARIANT indeks kullanımı tahminle değil, gerçek sunucuda
 doğrulandı.
 
+### Parça modülünün tamamlanması
+
+`Body.Shapes`, `Part.GeometricElements`, `Part.HybridBodies`, `Part.AxisSystems`
+ve `Part.FindObjectByName` eklendi. Yeni sarmalayıcılar: `Shape`,
+`ShapeCollection`, `GeometricElement`, `GeometricElementCollection`,
+`HybridBody`, `HybridBodyCollection`, `AxisSystem`, `AxisSystemCollection`.
+
+| Arayüz | IID |
+|---|---|
+| `Shape` | 2F7D87A9-3FF6-11D1-A26C-0000F87546FD |
+| `Shapes` | 4865577D-3FF7-11D1-A26C-0000F87546FD |
+| `GeometricElement` | 9BABE7DE-6A87-11D1-A280-0000F87546FD |
+| `GeometricElements` | 6ECEC8A4-6A86-11D1-A280-0000F87546FD |
+| `HybridBody` | 49EC1846-E827-11D2-9265-006094B9A462 |
+| `HybridBodies` | E567225A-E83D-11D2-9265-006094B9A462 |
+| `AxisSystem` | 6E1073C2-D7CB-11D3-85A0-00108301432B |
+| `AxisSystems` | DBC3C6D0-D7CB-11D3-85A0-00108301432B |
+
+Canlı CATIA B32'ye karşı ölçülen sonuç (açık bir CATPart):
+
+| Gösterge | Değer |
+|---|---|
+| Gövde | 1 |
+| Gövdenin şekli | 1 |
+| Eksen sistemi | 1 ("Absolute Axis System", current True) |
+| Hybrid gövde | 1 |
+| Geometrik eleman | 0 |
+
+`AxisSystem.IsCurrent` için VARIANT_BOOL marshalling'i gerçek sunucuda
+doğrulandı. `FindObjectByName` bir gövde adını buldu.
+
+### FindObjectByName'in dönüş tipi
+
+`Part.FindObjectByName` döndüğü nesnenin somut tipi bilinmez. Bu yüzden
+`CatiaObject` ile sarılır ve yalnızca adı okunabilir. Tip önemliyse nesne
+tipize edilmiş koleksiyonlarda aranmalıdır. Ham COM nesnesi public API'den
+dışarı çıkmaz.
+
 ## Yayınlanabilir belge seti
 
 `docs/` altında, kütüphaneyi baştan anlatan ve internette yayımlanabilir bir

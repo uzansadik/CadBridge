@@ -24,12 +24,64 @@ public sealed class Part : CatiaObject
         new BodyCollection(Session, Com.Bodies);
 
     /// <summary>
+    /// Gets the hybrid bodies of the part.
+    /// </summary>
+    public HybridBodyCollection HybridBodies =>
+        new HybridBodyCollection(Session, Com.HybridBodies);
+
+    /// <summary>
+    /// Gets the geometric elements of the part, such as points,
+    /// axes and planes.
+    /// </summary>
+    public GeometricElementCollection GeometricElements =>
+        new GeometricElementCollection(
+            Session,
+            Com.GeometricElements);
+
+    /// <summary>
+    /// Gets the axis systems of the part.
+    /// </summary>
+    public AxisSystemCollection AxisSystems =>
+        new AxisSystemCollection(Session, Com.AxisSystems);
+
+    /// <summary>
     /// Gets or sets the main body of the part.
     /// </summary>
     public Body MainBody
     {
         get => new Body(Session, Com.MainBody);
         set => Com.MainBody = value.ComObject;
+    }
+
+    /// <summary>
+    /// Finds an object of the part by its name.
+    /// </summary>
+    /// <param name="name">The name of the object.</param>
+    /// <returns>
+    /// The object, or null when the part has no object with that name.
+    /// The concrete type of the object is not known here. Look the
+    /// object up in the typed collections when its type matters.
+    /// </returns>
+    public CatiaObject? FindObjectByName(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        string value = name;
+
+        var found = Com.FindObjectByName(ref value);
+
+        if (found is null)
+        {
+            return null;
+        }
+
+        if (found is not IComAnyObject any)
+        {
+            throw new InvalidOperationException(
+                "The found object is not a CATIA object.");
+        }
+
+        return new AnyObject(Session, any);
     }
 
     /// <summary>

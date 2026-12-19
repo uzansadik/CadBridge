@@ -24,6 +24,33 @@ internal interface IComPart
         get;
     }
 
+    [DispId(0x60050005)]
+    IComHybridBodies HybridBodies
+    {
+        [return: MarshalAs(UnmanagedType.Interface)]
+        get;
+    }
+
+    [DispId(0x6005000A)]
+    IComGeometricElements GeometricElements
+    {
+        [return: MarshalAs(UnmanagedType.Interface)]
+        get;
+    }
+
+    [DispId(0x60050010)]
+    IComAxisSystems AxisSystems
+    {
+        [return: MarshalAs(UnmanagedType.Interface)]
+        get;
+    }
+
+    [DispId(0x60050016)]
+    [return: MarshalAs(UnmanagedType.IDispatch)]
+    object FindObjectByName(
+        [In, MarshalAs(UnmanagedType.BStr)]
+        ref string name);
+
     [DispId(0x60050017)]
     void Update();
 }

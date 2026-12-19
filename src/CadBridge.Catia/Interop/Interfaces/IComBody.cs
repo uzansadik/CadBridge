@@ -7,4 +7,10 @@ namespace CadBridge.Catia.Interop.Interfaces;
 [InterfaceType(ComInterfaceType.InterfaceIsIDispatch)]
 internal interface IComBody
 {
+    [DispId(0x60050000)]
+    IComShapes Shapes
+    {
+        [return: MarshalAs(UnmanagedType.Interface)]
+        get;
+    }
 }

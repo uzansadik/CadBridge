@@ -65,6 +65,100 @@ public class CatiaPartModuleTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Part_ExposesItsGeometryCollections()
+    {
+        RunOnStaThread(() =>
+        {
+            using var application = CatiaApplication.Connect();
+
+            Document? part = FindOpenPart(application);
+
+            Assert.NotNull(part);
+
+            var partObject = part!.AsPartDocument().Part;
+
+            var geometricElements = partObject.GeometricElements;
+
+            int geometricCount = geometricElements.Count;
+
+            _output.WriteLine(
+                $"Geometric elements: {geometricCount}");
+
+            for (int index = 1;
+                index <= geometricCount;
+                index++)
+            {
+                Assert.NotEmpty(
+                    geometricElements.Item(index).Name);
+            }
+
+            var axisSystems = partObject.AxisSystems;
+
+            int axisCount = axisSystems.Count;
+
+            _output.WriteLine($"Axis systems: {axisCount}");
+
+            for (int index = 1; index <= axisCount; index++)
+            {
+                var axisSystem = axisSystems.Item(index);
+
+                Assert.NotEmpty(axisSystem.Name);
+
+                _output.WriteLine(
+                    $"  {axisSystem.Name} " +
+                    $"current: {axisSystem.IsCurrent}");
+            }
+
+            var hybridBodies = partObject.HybridBodies;
+
+            _output.WriteLine(
+                $"Hybrid bodies: {hybridBodies.Count}");
+
+            var bodies = partObject.Bodies;
+
+            for (int index = 1; index <= bodies.Count; index++)
+            {
+                var body = bodies.Item(index);
+
+                _output.WriteLine(
+                    $"  body {body.Name} " +
+                    $"shapes: {body.Shapes.Count}");
+            }
+        });
+    }
+
+    [Fact]
+    public void Part_FindsAnObjectByName()
+    {
+        RunOnStaThread(() =>
+        {
+            using var application = CatiaApplication.Connect();
+
+            Document? part = FindOpenPart(application);
+
+            Assert.NotNull(part);
+
+            var partObject = part!.AsPartDocument().Part;
+
+            var bodies = partObject.Bodies;
+
+            Assert.True(bodies.Count > 0);
+
+            string name = bodies.Item(1).Name;
+
+            Assert.NotEmpty(name);
+
+            var found = partObject.FindObjectByName(name);
+
+            _output.WriteLine(
+                $"Found '{name}': " +
+                (found is null ? "null" : found.Name));
+
+            Assert.NotNull(found);
+        });
+    }
+
+    [Fact]
     public void AsPartDocument_OnAnAssembly_IsRejected()
     {
         RunOnStaThread(() =>

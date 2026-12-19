@@ -14,6 +14,31 @@ Bellek tarafında her `GetTree` tam olarak **8722 referans** izlemeye alır. Sen
 
 Sıradaki iş, 4. adım: yeni COM modülleri.
 
+## Yayınlanabilir belge seti
+
+`docs/` altında, kütüphaneyi baştan anlatan ve internette yayımlanabilir bir
+belge seti oluşturuldu. İngilizce set kök dizinde, Türkçe karşılıkları
+`docs/tr/` altında.
+
+| Belge | İngilizce | Türkçe |
+|---|---|---|
+| Hub | `docs/index.md` | `docs/tr/index.md` |
+| Genel bakış | `docs/overview.md` | `docs/tr/overview.md` |
+| COM katmanı | `docs/com-interop.md` | `docs/tr/com-interop.md` |
+| Ürün ağacı ve BOM | `docs/product-tree-and-bom.md` | `docs/tr/product-tree-and-bom.md` |
+| Ölçüm ve performans | `docs/measurement-and-performance.md` | `docs/tr/measurement-and-performance.md` |
+| Yaşam döngüsü ve hatalar | `docs/lifecycle-and-errors.md` | `docs/tr/lifecycle-and-errors.md` |
+| Kullanım rehberi | `docs/usage-guide.md` | `docs/tr/usage-guide.md` |
+| Test stratejisi | `docs/testing.md` | `docs/tr/testing.md` |
+
+Bu belgeler geliştirme günlüğü değil, konu odaklı açıklamalardır. İç
+notlar olan `PROJECT_STATE.md` ve `ROADMAP.md` ayrı durur.
+
+Yayım öncesi denetim: hiçbir müşteri adı, dosya yolu veya parça adı yok.
+Ağaç imzası yayımlanacak metinlerde gerçek değer yerine örnek bir değerle
+gösteriliyor. Ölçüm sayıları ve süreler yapısal bilgi olduğu için
+korundu.
+
 ## 3. adım özeti
 
 3. adımın üç maddesi de kapandı. Belge yaşam döngüsü (Open, Add, Read, NewFrom, SaveAs, Close, STEP export) geçici kopyalarla doğrulandı. Product metadata setter'ları CATIA V5 B32 tip kitaplığından okunan DISPID'lerle eklendi ve deneme montajında doğrulandı. BOM gruplama kuralı belirlendi, kullanım adedi ile benzersiz referans sayısı ayrıldı ve ağaç anlık görüntüsü revizyonu taşımaya başladı.

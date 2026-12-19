@@ -65,6 +65,21 @@ Thread pool threads are MTA, so `await Task.Run(() => CatiaApplication.Connect()
 fails with "CATIA sessions must be created on an STA thread." Run the CATIA
 work on a dedicated STA thread and keep only the managed snapshot outside it.
 
+## Documentation
+
+The full documentation is under [docs/](docs/index.md), with a
+[Türkçe sürümü](docs/tr/index.md).
+
+| Document | Contents |
+|---|---|
+| [Overview](docs/overview.md) | Purpose, layers and design decisions |
+| [The COM layer](docs/com-interop.md) | Type libraries, DISPIDs, apartment rules, session lifetime |
+| [Product tree and BOM](docs/product-tree-and-bom.md) | Snapshot model, reference versus instance, grouping rule |
+| [Measurement and performance](docs/measurement-and-performance.md) | The measurement tool, profile results, optimization evidence |
+| [Lifecycle and errors](docs/lifecycle-and-errors.md) | Dispose rules, failure scenarios, the HRESULT contract |
+| [Usage guide](docs/usage-guide.md) | Getting started, threading rules, API summary |
+| [Testing strategy](docs/testing.md) | Unit and integration tests, isolated failure simulation |
+
 ## Development Status
 
 Currently under active development.

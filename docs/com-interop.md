@@ -1,0 +1,240 @@
+# The COM layer
+
+## CATIA's automation model
+
+CATIA V5 exposes its object model over classic COM. Every reachable object
+implements `IDispatch`, and every member is addressed by a DISPID. The type
+information lives in separate type libraries (TLBs), and the interfaces an
+object supports can only be asked for at runtime.
+
+There are three ways to use that model from .NET:
+
+| Route | Outcome |
+|---|---|
+| `dynamic` or `Type.InvokeMember` | No type safety; failures stay at runtime |
+| Code generation from the type library (tlbimp, TlbExp) | External interop assembly dependency, generated code grows |
+| Hand written contracts | Full control, no dependency, verifiable DISPIDs |
+
+CadBridge takes the third route. The contracts live under
+`src/CadBridge.Catia/Interop/Interfaces` and each one is declared `internal`.
+
+## Type libraries
+
+The automation type libraries of a CATIA V5 B32 installation live in:
+
+```
+C:\Program Files\Dassault Systemes\B32\win_b64\code\bin\
+```
+
+| File | Contents |
+|---|---|
+| `PSTypeLib.tlb` | Product structure: `Product`, `Products`, `Publication`, `ProductDocument` |
+| `InfTypeLib.tlb` | Shared interfaces: `AnyObject`, `Document`, `Application`, `Selection` |
+| `MecModTypeLib.tlb` | Part module: `PartDocument`, `Part`, `Bodies` |
+
+## How the DISPIDs were verified
+
+The interop rules forbid guessing GUIDs, DISPIDs and enum values. The
+DISPIDs were therefore read from the source.
+
+The sample program has a `--type-lib` mode that reads a type library and
+lists the members of an interface with their DISPIDs and invoke kinds. It is
+the scriptable equivalent of OleView: it only reads, and it never generates
+code.
+
+```powershell
+CadBridge.ConsoleSample.exe --type-lib `
+  "C:\Program Files\Dassault Systemes\B32\win_b64\code\bin\PSTypeLib.tlb" `
+  --interface Product
+```
+
+The output shows directly which members of `Product` have a `put` (write)
+accessor:
+
+```
+=== Product ===
+Kind: TKIND_DISPATCH
+  0x6005000B get    PartNumber (0 params)
+  0x6005000B put    PartNumber (1 params)
+  0x6005000D get    Revision (0 params)
+  0x6005000D put    Revision (1 params)
+  ...
+```
+
+The same reader confirmed that `Name` in the `IComAnyObject` contract is
+writable (0x60040002 carries both a `get` and a `put`).
+
+## The contracts
+
+| Contract | IID | Scope |
+|---|---|---|
+| `IComAnyObject` | 7FAFF68C-2E6A-0000-0280-020AEF000000 | `Application`, `Parent`, `Name`, `GetItem` |
+| `IComCollection` | 91D1D553-495C-11D1-A26E-0000F87546FD | `Name`, `Count`, `GetItem` |
+| `IComApplication` | 7D2C8116-DC44-0000-0280-030BA6000000 | `Documents`, `ActiveDocument`, `Caption`, `Visible` and more |
+| `IComDocuments` | 7FBD9BE6-3CBE-0000-0280-030BA6000000 | `Add`, `Item`, `Open`, `Read`, `NewFrom` |
+| `IComDocument` | 7FBD9D5A-CFBA-0000-0280-030BA6000000 | `FullName`, `Path`, `Saved`, `Save`, `SaveAs`, `ExportData`, `Close` |
+| `IComProductDocument` | C9090BFC-5B42-11D1-A124-080009DCA4AE | `Product` |
+| `IComProduct` | 180C7AA4-5B43-11D1-A124-080009DCA4AE | `Products`, `PartNumber`, `Revision`, `ReferenceProduct`, `Update` |
+| `IComProducts` | 01B73398-5B43-11D1-A124-080009DCA4AE | `AddComponent`, `AddNewProduct`, `Remove`, `Item` |
+
+Selected DISPIDs:
+
+| Member | DISPID |
+|---|---|
+| `Application.Documents` | 0x60050000 |
+| `Application.ActiveDocument` | 0x60050001 |
+| `AnyObject.Name` | 0x60040002 |
+| `Collection.Count` | 0x60040004 |
+| `Document.FullName` | 0x60050000 |
+| `Document.SaveAs` | 0x60050014 |
+| `Document.ExportData` | 0x60050015 |
+| `Document.Close` | 0x60050016 |
+| `Product.Products` | 0x60050000 |
+| `Product.PartNumber` | 0x6005000B |
+| `Product.Revision` | 0x6005000D |
+| `Product.ReferenceProduct` | 0x6005001F |
+| `Products.Item` | 0x60050005 |
+| `Products.Remove` | 0x60050004 |
+
+## Apartment rules
+
+CATIA runs in a single threaded apartment. A session may only be used on the
+thread that owns it. The library enforces this in three places:
+
+1. The `ComSession` constructor requires `ApartmentState.STA`. Otherwise it
+   throws `InvalidOperationException`:
+   *"CATIA sessions must be created on an STA thread."*
+2. Every COM access goes through `ComReference.Value`, which calls
+   `ComSession.VerifyAccess()`. That checks both thread ownership and the
+   disposed state.
+3. `CatiaApplication.Connect()` on a non-STA thread fails with the message
+   above. The behaviour is pinned by a unit test.
+
+Thread pool threads are MTA. This pattern therefore **fails**:
+
+```csharp
+// Fails: "CATIA sessions must be created on an STA thread."
+await Task.Run(() => CatiaApplication.Connect());
+```
+
+The working pattern runs the work on a dedicated STA thread:
+
+```csharp
+ProductTreeNode? snapshot = null;
+
+var thread = new Thread(() =>
+{
+    using var catia = CatiaApplication.Connect();
+
+    snapshot = catia.ActiveDocument
+        .AsProductDocument()
+        .GetTree();
+});
+
+thread.SetApartmentState(ApartmentState.STA);
+thread.Start();
+thread.Join();
+```
+
+## Session and reference tracking
+
+`ComSession` does two things: it verifies thread ownership, and it counts the
+COM references it tracks.
+
+Every tracked reference is a `ComReference`. A `ComReference` holds a COM
+object and verifies the session before handing it out. The session's own
+reference list is built from **weak** references: when the wrapper object is
+collected, the reference dies with it and is removed from the list at the next
+compaction.
+
+That weak list does two jobs:
+
+- It keeps the RCW of short-lived wrappers from being kept alive. A long
+  running session does not grow its reference list without bound.
+- On dispose, every reference is cleared and the COM references are
+  released.
+
+The counters are available through `CatiaApplication.SessionStatistics` and
+`CatiaObject.SessionStatistics`:
+
+| Counter | Meaning |
+|---|---|
+| `TrackedReferenceCount` | References currently tracked |
+| `TotalTrackedCount` | References tracked over the whole session lifetime |
+| `LiveReferenceCount` | References whose owner is still alive |
+| `DeadReferenceCount` | Collected references waiting for the next compaction |
+| `CompactionCount` | Number of compactions performed |
+| `RemovedReferenceCount` | References removed by compaction |
+
+### One reference per object
+
+Every wrapper tracks the COM object it wraps **once**. Derived classes reach
+their own interface by casting the tracked value:
+
+```csharp
+public abstract class CatiaObject
+{
+    private readonly ComReference _reference;   // the single tracking
+
+    public string Name
+    {
+        get => ((IComAnyObject)_reference.Value).Name;
+        set => ((IComAnyObject)_reference.Value).Name = value;
+    }
+
+    protected TView View<TView>() where TView : class
+        => (TView)_reference.Value;
+}
+```
+
+The rule produced a measurable gain: the number of tracked references for a
+1454 node tree dropped from 8722 to 4361, so the GC handle count dropped by
+half as well. Details and measurements are in the
+[measurement document](measurement-and-performance.md).
+
+## Lifetime
+
+| Event | Outcome |
+|---|---|
+| `session.Dispose()` | Every reference is cleared and the COM references are released |
+| Access after `session.Dispose()` | `ObjectDisposedException` |
+| `GetStatistics()` after dispose | Works and reports `IsDisposed` as true |
+| Access from another thread | `InvalidOperationException` |
+| Double `Dispose()` | Harmless |
+
+`Dispose` does **not** close CATIA and does **not** close open documents. A
+consumer that wants CATIA to exit calls `Quit()` explicitly.
+
+## The error contract
+
+COM errors travel upward unchanged. The library neither masks nor rewrites
+the HRESULT or the original exception:
+
+```csharp
+try
+{
+    var document = application.Documents.Item(999999);
+}
+catch (COMException ex)
+{
+    // ex.HResult and ex.InnerException are preserved.
+}
+```
+
+`CatiaConnectionException` is used only when a session cannot be
+established, and it carries the original cause as its `InnerException`.
+
+Two situations that are detected on the managed side are reported with a
+message of their own:
+
+| Situation | Error |
+|---|---|
+| No active document | `InvalidOperationException`: *"There is no active CATIA document."* |
+| No document collection | `InvalidOperationException`: *"CATIA did not return a document collection."* |
+
+These messages were added because the raw behaviour was an
+`ArgumentNullException`, which does not tell the user which situation
+occurred.
+
+For the full failure catalogue see the
+[lifecycle and errors document](lifecycle-and-errors.md).

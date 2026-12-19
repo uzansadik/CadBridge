@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build, unit tests and pack
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore CadBridge.slnx
+
+      - name: Build
+        run: dotnet build CadBridge.slnx -c Release --no-restore
+
+      - name: Unit tests
+        run: >-
+          dotnet test tests/CadBridge.Catia.UnitTests
+          -c Release --no-build --logger "trx;LogFileName=unit.trx"
+
+      - name: Pack
+        run: >-
+          dotnet pack src/CadBridge.Catia
+          -c Release -o artifacts/packages --no-build
+
+      - name: Upload the package
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: artifacts/packages/*.nupkg
+          if-no-files-found: error
+
+      - name: Upload the test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: tests/CadBridge.Catia.UnitTests/TestResults/*.trx
+          if-no-files-found: ignore
+
+  integration:
+    name: Integration tests (needs a licensed CATIA V5)
+    runs-on: windows-latest
+    if: github.event_name == 'workflow_dispatch'
+    continue-on-error: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore CadBridge.slnx
+
+      - name: Build
+        run: dotnet build CadBridge.slnx -c Release --no-restore
+
+      # These tests drive a live CATIA V5 session. They need a licensed
+      # installation with an open CATProduct document, so they are kept
+      # out of the pull request run and only start on demand.
+      - name: Integration tests
+        run: >-
+          dotnet test tests/CadBridge.Catia.IntegrationTests
+          -c Release --no-build --logger "trx;LogFileName=integration.trx"
+
+      - name: Upload the test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-results
+          path: tests/CadBridge.Catia.IntegrationTests/TestResults/*.trx
+          if-no-files-found: ignore

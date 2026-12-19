@@ -399,6 +399,87 @@ Tip kitaplığı okuyucu `--member` filtresiyle bir üyeye sahip arayüzleri ara
 IDispatch probu ise canlı nesnelerde ad çözümlemesi yapar. İkisi de
 `oleview/` klasöründeki IDL dökümleriyle birlikte ileride kullanılabilir.
 
+## NuGet paketi
+
+5. adımda paket kimliği, içerik ve tüketici doğrulaması yapıldı.
+
+### Paket içeriği
+
+| Öğe | Durum |
+|---|---|
+| `lib/net10.0-windows7.0/CadBridge.Catia.dll` | Var |
+| `lib/net10.0-windows7.0/CadBridge.Catia.xml` | Var, XML dokümantasyonu pakette |
+| `README.md` | Var, galeri sayfasında gösterilir |
+| Bağımlılık | Yok, hedef çerçeve `net10.0-windows` |
+| Simge | Yok, galeri varsayılan simgeyi gösterir |
+| Sürüm | `0.1.0-alpha.1` |
+| Lisans | MIT ifadesi (`license type="expression"`) |
+| Proje ve depo adresi | `https://github.com/uzansadik/CadBridge` |
+
+### Tüketici doğrulaması
+
+Temiz bir tüketici projesi, yerel feed üzerinden paketi kurup derlendi ve
+koşuldu. Yönetilen taraf doğrulandı: ağaç özeti ve BOM gruplaması paketten
+gelen tiplerle çalışıyor, gruplama kuralı `P1` için üç instance'ı tek
+satırda birleştirdi.
+
+Tekrarlanabilir adımlar:
+
+```powershell
+dotnet pack src/CadBridge.Catia -c Release -o artifacts/packages
+
+mkdir tutucu
+cd tutucu
+
+# nuget.config: yerel feed artifacts/packages, nuget.org
+# Consumer.csproj: PackageReference CadBridge.Catia 0.1.0-alpha.1
+
+dotnet restore
+dotnet build -c Release
+dotnet run -c Release
+```
+
+Beklenen çıktı:
+
+```
+Nodes      : 4
+Instances  : 3
+References : 1
+Signature  : 0FF17C7A02B1D7F98EBFF1BE5A9E40840110DC9386A8CF7BD455A77CCCCB3954
+  P1 rev A x3 [Part1, Leaf1, Part2]
+Grouping rule: Grouped by the part number and the revision of the reference product, compared ordinally. The root node is not a line item.
+```
+
+### Üçüncü taraf kapsamı
+
+Kütüphane CATIA'nın COM arayüzlerini **elle yazılmış** sözleşmeler olarak
+içerir. Bunlar ürünün genel otomasyon API'sini tarif eden verilerdir; bir C
+başlık dosyasının yaptığı işlevi görürler. Paket **Dassault'a ait hiçbir
+ikiliyi, tip kitaplığını veya dokümantasyonu içermez**.
+
+Kullanıcının dikkat etmesi gerekenler:
+
+- CATIA V5, Dassault Systèmes'in ürünüdür ve tescilli markadır. Kütüphaneyi
+  kullanmak için **geçerli bir CATIA lisansı** gerekir.
+- MIT lisansı yalnızca kütüphanenin kendi kodunu kapsar; CATIA'nın lisans
+  koşullarını kapsamaz.
+- NuGet.org'a yayımlama öncesinde, elle yazılmış arayüz bildirimlerini
+  dağıtmanın kullanıcının Dassault lisans sözleşmesiyle uyumlu olduğu
+  **kullanıcı tarafından doğrulanmalı**. Bu bir hukuki sorudur ve teknik
+  olarak varsayılmamalıdır.
+
+### CI
+
+`.github/workflows/ci.yml` iki iş tanımlar:
+
+- **build**: Windows üzerinde geri yükleme, derleme, birim testleri ve paket.
+  Her push ve pull request'te çalışır. Lisanslı CATIA gerektirmez.
+- **integration**: canlı CATIA oturumuna karşı entegrasyon testleri.
+  Yalnızca elle tetiklenir (`workflow_dispatch`) ve başarısız olsa da
+  işi durdurmaz, çünkü koşucuda lisanslı CATIA bulunmaz.
+
+Entegrasyon testleri CI'ın hızlı işinden ayrı tutuldu.
+
 ## Yaşam döngüsü testleri
 
 | Test | Sonuç |

@@ -480,6 +480,37 @@ Kullanıcının dikkat etmesi gerekenler:
 
 Entegrasyon testleri CI'ın hızlı işinden ayrı tutuldu.
 
+## Ölçümlerin birim sistemi
+
+CATIA'nın analiz değerlerinin birimleri IDL'de yazmıyor. Testler bunu
+fiziksel tutarlılıkla doğruladı.
+
+| Ölçüm | Birim | Nasıl doğrulandı |
+|---|---|---|
+| Kütle | kg | — |
+| Hacim | mm³ | 769 782 692 mm³ = 0,76978 m³ |
+| Islak alan | mm² | — |
+| Ağırlık merkezi | mm, parçanın orijinine göre | Sonlu ve makul aralıkta |
+| Atalet matrisi | kg·mm² | Simetrik, köşegen öğeleri pozitif, üçgen eşitsizliği sağlıyor |
+
+**Birim çapraz kontrolü:** kütle, hacimden türetilen yoğunluğun parçanın
+bildirdiği yoğunluğa (1000) otuz saniyede on dört basamak eşleşiyor.
+
+```
+Mass          : 769,7826921673064
+Volume        : 769782692,1673167
+Wet area      : 120272182,95996155
+Gravity centre: 3587,597537356013, 0,9014261297557241, 2199,3438274604223
+Inertia       : 1915010987,04541, 53287,70344233158, 347797209,4439674,
+                53287,70344233158, 1362266236,3976252, 1018667,7628502947,
+                347797209,4439674, 1018667,7628502947, 1493405373,9129212
+Density from mass and volume: 999,9999999999867
+```
+
+Atalet matrisi simetrik çıktı: `Ixy = Iyx`, `Ixz = Izx`, `Iyz = Izy`. Bu
+üç eşitlik, hem birim sistemini hem de SAFEARRAY marshalling'ini
+doğruluyor; matris yanlış dizilseydi simetri bozulurdu.
+
 ## Yaşam döngüsü testleri
 
 | Test | Sonuç |

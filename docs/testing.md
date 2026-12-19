@@ -106,6 +106,31 @@ explicit failure is used instead of a silent pass.
 | `Document_ExposesItsCameras` | The camera collection of the document is readable and a camera can be created |
 | `Shapes_ReturnTheirBoundariesByLabel` | The faces, edges and vertices of a shape are reachable by their label |
 
+### The CAD test data
+
+Some tests need a part with a known geometry. The files live in a `cad`
+folder that is **not** part of the repository. The folder is taken from
+the `CADBRIDGE_TEST_DATA` environment variable and falls back to the
+`cad` folder of the repository root.
+
+| File | Content | Expected |
+|---|---|---|
+| `Box.CATPart` | A PartDesign body with a single pad, a 20 x 30 x 40 mm rectangular box | 8 vertices, 12 edges, 6 faces |
+| `Cylinder.CATPart` | A PartDesign body with a single pad, a 30 mm diameter and 50 mm high cylinder | 2 vertices, 3 edges, 3 faces, one of them cylindrical |
+| `Assembly.CATProduct` | The box, the cylinder and a second instance of the box | 4 nodes including the root, 3 instances, 2 references |
+
+The rules for the files:
+
+- The unit is the millimetre.
+- The body is named `PartBody`, the sketch `Sketch.1` and the pad `Pad.1`.
+- The part numbers are `BOX-001` and `CYL-001`.
+- The assembly references its parts by a **relative** path, so the folder
+  can be moved.
+
+A test that does not find its file fails with a message that names the
+folder it looked in. That is deliberate: a silent pass would hide a
+missing test.
+
 ### Isolation
 
 Every test that touches the session:

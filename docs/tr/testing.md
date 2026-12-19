@@ -106,6 +106,29 @@ açık bir başarısızlık kullanılır.
 | `Document_ExposesItsCameras` | Belgenin kamera koleksiyonu okunabiliyor ve bir kamera oluşturulabiliyor |
 | `Shapes_ReturnTheirBoundariesByLabel` | Bir şeklin yüz, kenar ve köşeleri etiketleriyle erişilebilir |
 
+### CAD test verisi
+
+Bazı testler bilinen geometriye sahip bir parça istiyor. Dosyalar depoya
+girmeyen bir `cad` klasöründe duruyor. Klasör `CADBRIDGE_TEST_DATA` ortam
+değişkeninden okunuyor, yoksa depo kökündeki `cad` klasörü kullanılıyor.
+
+| Dosya | İçerik | Beklenen |
+|---|---|---|
+| `Box.CATPart` | Tek Pad özellikli PartDesign gövde, 20 x 30 x 40 mm dikdörtgen prizma | 8 köşe, 12 kenar, 6 yüz |
+| `Cylinder.CATPart` | Tek Pad özellikli PartDesign gövde, 30 mm çap, 50 mm yükseklikte silindir | 2 köşe, 3 kenar, 3 yüz, biri silindirik |
+| `Assembly.CATProduct` | Kutu, silindir ve kutunun ikinci instance'ı | Kök dâhil 4 düğüm, 3 instance, 2 referans |
+
+Dosyaların kuralları:
+
+- Birim milimetre.
+- Gövdenin adı `PartBody`, sketch'in adı `Sketch.1`, Pad'in adı `Pad.1`.
+- Parça numaraları `BOX-001` ve `CYL-001`.
+- Montaj parçalarını **göreli** yol ile referans vermeli, böylece klasör
+  taşınabilir.
+
+Dosyasını bulamayan bir test, aradığı klasörü adıyla belirterek başarısız
+olur. Bu bilinçli bir tercih: sessiz bir başarı eksik bir testi gizler.
+
 ### İzolasyon
 
 Oturuma dokunan her test:

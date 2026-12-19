@@ -1,3 +1,5 @@
+using CadBridge.Catia.ConsoleSample.Benchmark;
+using CadBridge.Catia.Documents;
 using CadBridge.Catia.Parts;
 using CadBridge.Catia.Topology;
 
@@ -10,6 +12,8 @@ namespace CadBridge.Catia.ConsoleSample.Demo;
 /// </summary>
 internal static class TopologyDemoRunner
 {
+    private const string BoxFile = "Box.CATPart";
+
     internal static int Run()
     {
         Console.WriteLine("CadBridge.Catia topology demo");
@@ -21,16 +25,39 @@ internal static class TopologyDemoRunner
         Console.WriteLine("Session");
         Console.WriteLine($"  CATIA : {catia.Caption}");
 
-        var part = FindOpenPart(catia);
+        Document? opened = null;
 
-        if (part is null)
+        try
         {
-            Console.WriteLine();
-            Console.WriteLine("There is no open CATPart document.");
+            if (TestDataLocator.Has(BoxFile))
+            {
+                opened = catia.Documents.Open(
+                    TestDataLocator.PathOf(BoxFile));
 
-            return 3;
+                Console.WriteLine(
+                    $"  Opened : {Path.GetFileName(opened.FullName)}");
+            }
+
+            var part = FindOpenPart(catia);
+
+            if (part is null)
+            {
+                Console.WriteLine();
+                Console.WriteLine("There is no open CATPart document.");
+
+                return 3;
+            }
+
+            return Tour(part);
         }
+        finally
+        {
+            opened?.Close();
+        }
+    }
 
+    private static int Tour(Part part)
+    {
         var bodies = part.Bodies;
 
         Console.WriteLine($"  Part : {bodies.Count} bodies");

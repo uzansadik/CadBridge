@@ -20,3 +20,6 @@ Thumbs.db
 
 # Local type library dumps, not part of the repository.
 oleview/
+
+# Local CAD test data, not part of the repository.
+cad/

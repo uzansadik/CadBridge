@@ -1,3 +1,5 @@
+using CadBridge.Catia.ConsoleSample.Benchmark;
+using CadBridge.Catia.Documents;
 using CadBridge.Catia.Viewing;
 
 namespace CadBridge.Catia.ConsoleSample.Demo;
@@ -9,6 +11,8 @@ namespace CadBridge.Catia.ConsoleSample.Demo;
 /// </summary>
 internal static class ViewingDemoRunner
 {
+    private const string AssemblyFile = "Assembly.CATProduct";
+
     internal static int Run()
     {
         Console.WriteLine("CadBridge.Catia viewing demo");
@@ -20,6 +24,29 @@ internal static class ViewingDemoRunner
         Console.WriteLine("Session");
         Console.WriteLine($"  CATIA : {catia.Caption}");
 
+        Document? opened = null;
+
+        try
+        {
+            if (TestDataLocator.Has(AssemblyFile))
+            {
+                opened = catia.Documents.Open(
+                    TestDataLocator.PathOf(AssemblyFile));
+
+                Console.WriteLine(
+                    $"  Opened : {Path.GetFileName(opened.FullName)}");
+            }
+
+            return Tour(catia);
+        }
+        finally
+        {
+            opened?.Close();
+        }
+    }
+
+    private static int Tour(CatiaApplication catia)
+    {
         var document = catia.ActiveDocument;
 
         Console.WriteLine($"  Document : {document.Name}");

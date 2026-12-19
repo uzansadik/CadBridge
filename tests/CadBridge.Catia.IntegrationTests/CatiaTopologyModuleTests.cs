@@ -1,18 +1,20 @@
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
+using CadBridge.Catia.Documents;
 using CadBridge.Catia.Parts;
-using CadBridge.Catia.Topology;
 using Xunit.Abstractions;
 
 namespace CadBridge.Catia.IntegrationTests;
 
 /// <summary>
-/// Tests the topology module against a live CATIA session.
-/// The test only reads the boundaries of an open part. It does not
-/// change the document.
+/// Tests the topology module against a live CATIA session with a
+/// prepared part. The test only reads. It opens the part, reads it and
+/// closes it again, so the session keeps the same document count.
 /// </summary>
 public class CatiaTopologyModuleTests
 {
+    private const string BoxFile = "Box.CATPart";
+
     private readonly ITestOutputHelper _output;
 
     public CatiaTopologyModuleTests(ITestOutputHelper output)
@@ -21,109 +23,109 @@ public class CatiaTopologyModuleTests
     }
 
     [Fact]
-    public void Shapes_ReturnTheirBoundariesByLabel()
+    public void TheBox_ReturnsItsVerticesEdgesAndFaces()
     {
         RunOnStaThread(() =>
         {
+            string path = CadBridgeTestData.Require(BoxFile);
+
             using var application = CatiaApplication.Connect();
 
-            var part = FindOpenPart(application);
-
-            Assert.NotNull(part);
-
-            var body = part!.Bodies.Item(1);
-
-            var services = part.PartServices;
-
-            var faces = services.GetSubElements(
-                body,
-                SubElementDimension.Face);
-
-            if (faces.Count == 0)
-            {
-                _output.WriteLine("The body has no face.");
-
-                return;
-            }
-
-            string label = faces.Item(1).DisplayName;
-
-            _output.WriteLine($"Label of the first face: '{label}'");
-
-            var boundary = body.Shapes.GetBoundary(label);
-
-            _output.WriteLine($"Boundary: '{boundary.DisplayName}'");
-
-            var planar = boundary.AsFace()?.AsPlanarFace();
-
-            if (planar is not null)
-            {
-                _output.WriteLine(
-                    "Origin: " +
-                    string.Join(", ", planar.GetOrigin()));
-
-                _output.WriteLine(
-                    "First axis: " +
-                    string.Join(", ", planar.GetFirstAxis()));
-
-                _output.WriteLine(
-                    "Second axis: " +
-                    string.Join(", ", planar.GetSecondAxis()));
-            }
-
-            var cylindrical = boundary.AsFace()?.AsCylindricalFace();
-
-            if (cylindrical is not null)
-            {
-                _output.WriteLine(
-                    "Origin: " +
-                    string.Join(", ", cylindrical.GetOrigin()));
-
-                _output.WriteLine(
-                    "Direction: " +
-                    string.Join(", ", cylindrical.GetDirection()));
-            }
-
-            var rectilinear = boundary.AsEdge()?.AsRectilinearEdge();
-
-            if (rectilinear is not null)
-            {
-                _output.WriteLine(
-                    "Origin: " +
-                    string.Join(", ", rectilinear.GetOrigin()));
-
-                _output.WriteLine(
-                    "Direction: " +
-                    string.Join(", ", rectilinear.GetDirection()));
-            }
-
-            Assert.False(string.IsNullOrWhiteSpace(boundary.DisplayName));
-        });
-    }
-
-    private static Part? FindOpenPart(CatiaApplication application)
-    {
-        foreach (var document in application.Documents)
-        {
-            if (!string.Equals(
-                document.DocumentType,
-                "CATPart",
-                StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
+            var document = application.Documents.Open(path);
 
             try
             {
-                return document.AsPartDocument().Part;
-            }
-            catch (InvalidOperationException)
-            {
-                return null;
-            }
-        }
+                var part = document.AsPartDocument().Part;
 
-        return null;
+                var body = part.Bodies.Item(1);
+
+                _output.WriteLine($"Body: '{body.Name}'");
+
+                var services = part.PartServices;
+
+                int vertices = services
+                    .GetSubElements(body, SubElementDimension.Vertex)
+                    .Count;
+
+                int edges = services
+                    .GetSubElements(body, SubElementDimension.Edge)
+                    .Count;
+
+                int faces = services
+                    .GetSubElements(body, SubElementDimension.Face)
+                    .Count;
+
+                _output.WriteLine(
+                    $"vertices {vertices}, edges {edges}, faces {faces}");
+
+                Assert.Equal(8, vertices);
+                Assert.Equal(12, edges);
+                Assert.Equal(6, faces);
+            }
+            finally
+            {
+                document.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public void TheBox_ReturnsItsBoundariesByLabel()
+    {
+        RunOnStaThread(() =>
+        {
+            string path = CadBridgeTestData.Require(BoxFile);
+
+            using var application = CatiaApplication.Connect();
+
+            var document = application.Documents.Open(path);
+
+            try
+            {
+                var part = document.AsPartDocument().Part;
+
+                var body = part.Bodies.Item(1);
+
+                var services = part.PartServices;
+
+                var faces = services.GetSubElements(
+                    body,
+                    SubElementDimension.Face);
+
+                Assert.True(faces.Count > 0);
+
+                string label = faces.Item(1).DisplayName;
+
+                _output.WriteLine($"Label of the first face: '{label}'");
+
+                var boundary = body.Shapes.GetBoundary(label);
+
+                _output.WriteLine($"Boundary: '{boundary.DisplayName}'");
+
+                var planar = boundary.AsFace()?.AsPlanarFace();
+
+                if (planar is not null)
+                {
+                    _output.WriteLine(
+                        "Origin: " +
+                        string.Join(", ", planar.GetOrigin()));
+
+                    _output.WriteLine(
+                        "First axis: " +
+                        string.Join(", ", planar.GetFirstAxis()));
+
+                    _output.WriteLine(
+                        "Second axis: " +
+                        string.Join(", ", planar.GetSecondAxis()));
+                }
+
+                Assert.False(string.IsNullOrWhiteSpace(boundary.DisplayName));
+            }
+            finally
+            {
+                document.Close();
+            }
+        });
     }
 
     private static void RunOnStaThread(Action action)

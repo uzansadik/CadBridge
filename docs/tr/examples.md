@@ -208,15 +208,24 @@ Seçim boşsa çıktı bu. `Selection.Clear()` seçimi temizler.
 
 ## Örnek 5 — Bir şeklin topolojisi
 
-CATIA bir şeklin yüz, kenar ve köşelerini etiketleriyle adresler.
-`GetBoundary` bunlardan birini döndürür.
+Parça servisleri bir gövdenin yüz, kenar ve köşelerini sıralar. Bir sınırın
+etiketi `Face1` değil, genel adlandırma etiketidir ve `GetBoundary` tam olarak
+bu etiketi bekler.
 
 ```csharp
 var part = document.AsPartDocument().Part;
 
-var shapes = part.Bodies.Item(1).Shapes;
+var body = part.Bodies.Item(1);
 
-var boundary = shapes.GetBoundary("Face1");
+var services = part.PartServices;
+
+var faces = services.GetSubElements(body, SubElementDimension.Face);
+
+Console.WriteLine($"{faces.Count} yüz");
+
+string label = faces.Item(1).DisplayName;
+
+var boundary = body.Shapes.GetBoundary(label);
 
 Console.WriteLine(boundary.DisplayName);
 
@@ -229,7 +238,12 @@ if (planar is not null)
     Console.WriteLine(string.Join(", ", planar.GetSecondAxis()));
 }
 
-var edge = shapes.GetBoundary("Edge1").AsEdge()?.AsRectilinearEdge();
+var edge = services
+    .GetSubElements(body, SubElementDimension.Edge)
+    .Item(1)
+    .AsBoundary()?
+    .AsEdge()?
+    .AsRectilinearEdge();
 
 if (edge is not null)
 {
@@ -240,6 +254,12 @@ if (edge is not null)
 
 `AsFace()`, `AsEdge()` ve `AsVertex()` sınır başka bir türdeyse `null`
 döndürür. Yukarıdaki null denetimleri olağan durumdur, istisna değil.
+
+Örnek program aynı turu çalıştırır:
+
+```powershell
+CadBridge.ConsoleSample.exe --demo-topology
+```
 
 ## Örnek 6 — Üç boyutlu görüntüleyici
 

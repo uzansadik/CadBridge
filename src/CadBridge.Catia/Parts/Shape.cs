@@ -22,6 +22,46 @@ public class Shape : CatiaObject
         : base(session, com, name)
     {
     }
+
+    /// <summary>
+    /// Returns the shape as a solid.
+    /// </summary>
+    /// <returns>
+    /// The solid, or null when the shape is not a solid.
+    /// </returns>
+    public Solid? AsSolid()
+    {
+        try
+        {
+            View<IComSolid>();
+
+            return new Solid(Session, RawCom);
+        }
+        catch (InvalidCastException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Returns the shape as a shape instance.
+    /// </summary>
+    /// <returns>
+    /// The instance, or null when the shape is not an instance.
+    /// </returns>
+    public ShapeInstance? AsShapeInstance()
+    {
+        try
+        {
+            View<IComShapeInstance>();
+
+            return new ShapeInstance(Session, RawCom);
+        }
+        catch (InvalidCastException)
+        {
+            return null;
+        }
+    }
 }
 
 /// <summary>
@@ -31,8 +71,9 @@ public sealed class Solid : Shape
 {
     internal Solid(
         ComSession session,
-        IComSolid com)
-        : base(session, com, nameof(IComSolid))
+        object com,
+        string name = nameof(IComSolid))
+        : base(session, com, name)
     {
     }
 
@@ -76,8 +117,9 @@ public sealed class ShapeInstance : Shape
 {
     internal ShapeInstance(
         ComSession session,
-        IComShapeInstance com)
-        : base(session, com, nameof(IComShapeInstance))
+        object com,
+        string name = nameof(IComShapeInstance))
+        : base(session, com, name)
     {
     }
 

@@ -56,6 +56,11 @@ internal sealed class BenchmarkOptions
     internal bool RunsViewingDemo { get; init; }
 
     /// <summary>
+    /// Gets whether the read only topology demo runs.
+    /// </summary>
+    internal bool RunsTopologyDemo { get; init; }
+
+    /// <summary>
     /// Gets the path of the type library to inspect.
     /// It is null when the type library mode does not run.
     /// </summary>

@@ -29,19 +29,19 @@ internal interface IComPartServices
 
     [DispId(0x60050000)]
     IComReferences GetSubElements(
-        [In, MarshalAs(UnmanagedType.IDispatch)]
-        object element,
+        [In, MarshalAs(UnmanagedType.Interface)]
+        IComAnyObject element,
         [In] int dimension,
         [In, MarshalAs(UnmanagedType.VariantBool)]
         bool duplicates);
 
     [DispId(0x60050001)]
     IComReferences GetNearSubElements(
-        [In, MarshalAs(UnmanagedType.IDispatch)]
-        object element,
+        [In, MarshalAs(UnmanagedType.Interface)]
+        IComAnyObject element,
         [In] int dimension,
-        [In, MarshalAs(UnmanagedType.IDispatch)]
-        object nearElement,
+        [In, MarshalAs(UnmanagedType.Interface)]
+        IComAnyObject nearElement,
         [In, MarshalAs(UnmanagedType.VariantBool)]
         bool duplicates);
 }

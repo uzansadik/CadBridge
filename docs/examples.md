@@ -210,15 +210,24 @@ selection.
 
 ## Example 5 — The topology of a shape
 
-CATIA addresses the faces, edges and vertices of a shape by their label.
-`GetBoundary` returns one.
+The part services enumerate the faces, edges and vertices of a body. The
+label of a boundary is not `Face1` but a generic naming label, and it is
+the label that `GetBoundary` expects.
 
 ```csharp
 var part = document.AsPartDocument().Part;
 
-var shapes = part.Bodies.Item(1).Shapes;
+var body = part.Bodies.Item(1);
 
-var boundary = shapes.GetBoundary("Face1");
+var services = part.PartServices;
+
+var faces = services.GetSubElements(body, SubElementDimension.Face);
+
+Console.WriteLine($"{faces.Count} faces");
+
+string label = faces.Item(1).DisplayName;
+
+var boundary = body.Shapes.GetBoundary(label);
 
 Console.WriteLine(boundary.DisplayName);
 
@@ -231,7 +240,12 @@ if (planar is not null)
     Console.WriteLine(string.Join(", ", planar.GetSecondAxis()));
 }
 
-var edge = shapes.GetBoundary("Edge1").AsEdge()?.AsRectilinearEdge();
+var edge = services
+    .GetSubElements(body, SubElementDimension.Edge)
+    .Item(1)
+    .AsBoundary()?
+    .AsEdge()?
+    .AsRectilinearEdge();
 
 if (edge is not null)
 {
@@ -243,6 +257,12 @@ if (edge is not null)
 `AsFace()`, `AsEdge()` and `AsVertex()` return `null` when the boundary is
 of another kind, so the null checks above are the normal case, not the
 exception.
+
+The sample program runs the same tour:
+
+```powershell
+CadBridge.ConsoleSample.exe --demo-topology
+```
 
 ## Example 6 — The three dimensional viewer
 

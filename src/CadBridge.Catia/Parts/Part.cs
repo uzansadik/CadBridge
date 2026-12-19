@@ -118,27 +118,127 @@ public sealed class Part : CatiaObject
     }
 
     /// <summary>
+    /// Creates a reference to a named element of the part.
+    /// </summary>
+    /// <param name="label">The label of the element.</param>
+    /// <returns>
+    /// The reference, or null when CATIA did not create one.
+    /// </returns>
+    public Reference? CreateReferenceFromName(string label)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(label);
+
+        string value = label;
+
+        var created = Com.CreateReferenceFromName(ref value);
+
+        return created is IComReference reference
+            ? new Reference(Session, reference)
+            : null;
+    }
+
+    /// <summary>
+    /// Creates a reference to a geometric element of the part.
+    /// </summary>
+    /// <param name="element">The geometric element.</param>
+    /// <returns>
+    /// The reference, or null when CATIA did not create one.
+    /// </returns>
+    public Reference? CreateReferenceFromGeometry(CatiaObject element)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+
+        var created = Com.CreateReferenceFromGeometry(element.RawCom);
+
+        return created is IComReference reference
+            ? new Reference(Session, reference)
+            : null;
+    }
+
+    /// <summary>
+    /// Creates a reference to an object of the part.
+    /// </summary>
+    /// <param name="element">The object.</param>
+    /// <returns>
+    /// The reference, or null when CATIA did not create one.
+    /// </returns>
+    public Reference? CreateReferenceFromObject(CatiaObject element)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+
+        var created = Com.CreateReferenceFromObject(element.RawCom);
+
+        return created is IComReference reference
+            ? new Reference(Session, reference)
+            : null;
+    }
+
+    /// <summary>
+    /// Creates a reference to a boundary of a shape from its name.
+    /// </summary>
+    /// <param name="label">
+    /// The name of the boundary, for example <c>Face1</c>.
+    /// </param>
+    /// <param name="context">The object the boundary belongs to.</param>
+    /// <returns>
+    /// The reference, or null when CATIA did not create one.
+    /// </returns>
+    public Reference? CreateReferenceFromBRepName(
+        string label,
+        CatiaObject context)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(label);
+        ArgumentNullException.ThrowIfNull(context);
+
+        string value = label;
+
+        var created = Com.CreateReferenceFromBRepName(
+            ref value,
+            context.RawCom);
+
+        return created is IComReference reference
+            ? new Reference(Session, reference)
+            : null;
+    }
+
+    /// <summary>
+    /// Gets a customer factory of the part by its interface identifier.
+    /// </summary>
+    /// <param name="factoryIid">
+    /// The identifier of the factory interface, for example
+    /// <c>{116B88F3-C75A-4DEB-88E8-3E3B8FDFA215}</c>.
+    /// </param>
+    /// <returns>
+    /// The factory, or null when CATIA did not return one.
+    /// </returns>
+    public CatiaObject? GetCustomerFactory(string factoryIid)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(factoryIid);
+
+        string value = factoryIid;
+
+        var factory = Com.GetCustomerFactory(ref value);
+
+        return factory is IComAnyObject any
+            ? new AnyObject(Session, any)
+            : null;
+    }
+
+    /// <summary>
     /// Gets the part services of the part.
     /// The services give access to the topology of the shapes.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Known issue on CATIA V5 B32: the service call fails with
-    /// <c>RPC_E_SERVERFAULT</c>. See <see cref="PartServices"/>.
+    /// The service is not exposed through a member of the type
+    /// library. CATIA's own documentation reaches it through the
+    /// generic named accessor of <c>AnyObject</c> with the name
+    /// <c>CATPartServices</c>.
     /// </para>
     /// <para>
-    /// The type libraries do not expose the service through a member
-    /// of the application, the document or the part. The generic named
-    /// accessor of <c>AnyObject</c> is tried first. The bodies
-    /// collection is the fallback: it answers a query for the part
-    /// services interface, but the interface alone does not prove
-    /// that the object is the service.
-    /// </para>
-    /// <para>
-    /// The topology of a shape is reachable without this service. The
-    /// <c>GetBoundary</c> member of a shape or a sketch collection
-    /// returns a boundary by its label. See
-    /// <see cref="Parts.ShapeCollection.GetBoundary"/>.
+    /// The bodies collection answers a query for the part services
+    /// interface. It is only the fallback: the interface alone does
+    /// not prove that the object is the service.
     /// </para>
     /// </remarks>
     public PartServices PartServices
@@ -159,7 +259,7 @@ public sealed class Part : CatiaObject
 
     private IComPartServices? FindPartServices()
     {
-        string name = "PartServices";
+        string name = "CATPartServices";
 
         foreach (object owner in new[] { RawCom, (object)Com.Bodies })
         {
@@ -176,6 +276,11 @@ public sealed class Part : CatiaObject
             }
             catch (COMException)
             {
+                continue;
+            }
+            catch (NotImplementedException)
+            {
+                // CATIA reports an unknown name this way.
                 continue;
             }
 

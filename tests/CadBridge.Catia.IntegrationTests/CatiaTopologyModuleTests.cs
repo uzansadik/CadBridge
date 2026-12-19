@@ -13,13 +13,6 @@ namespace CadBridge.Catia.IntegrationTests;
 /// </summary>
 public class CatiaTopologyModuleTests
 {
-    private static readonly string[] Labels =
-    {
-        "Face1", "Face2", "Face3",
-        "Edge1", "Edge2", "Edge3",
-        "Vertex1", "Vertex2", "Vertex3",
-    };
-
     private readonly ITestOutputHelper _output;
 
     public CatiaTopologyModuleTests(ITestOutputHelper output)
@@ -38,106 +31,73 @@ public class CatiaTopologyModuleTests
 
             Assert.NotNull(part);
 
-            var bodies = part!.Bodies;
+            var body = part!.Bodies.Item(1);
 
-            _output.WriteLine($"Bodies: {bodies.Count}");
+            var services = part.PartServices;
 
-            if (bodies.Count == 0)
+            var faces = services.GetSubElements(
+                body,
+                SubElementDimension.Face);
+
+            if (faces.Count == 0)
             {
+                _output.WriteLine("The body has no face.");
+
                 return;
             }
 
-            var body = bodies.Item(1);
+            string label = faces.Item(1).DisplayName;
 
-            var shapes = body.Shapes;
+            _output.WriteLine($"Label of the first face: '{label}'");
 
-            _output.WriteLine($"Shapes of {body.Name}: {shapes.Count}");
+            var boundary = body.Shapes.GetBoundary(label);
 
-            if (shapes.Count == 0)
+            _output.WriteLine($"Boundary: '{boundary.DisplayName}'");
+
+            var planar = boundary.AsFace()?.AsPlanarFace();
+
+            if (planar is not null)
             {
-                return;
-            }
-
-            int found = 0;
-
-            foreach (string label in Labels)
-            {
-                Boundary? boundary = null;
-
-                try
-                {
-                    boundary = shapes.GetBoundary(label);
-                }
-                catch (InvalidOperationException)
-                {
-                    _output.WriteLine($"  {label}: no boundary");
-
-                    continue;
-                }
-                catch (COMException exception)
-                {
-                    _output.WriteLine(
-                        $"  {label}: {exception.Message} " +
-                        $"({exception.HResult:X8})");
-
-                    continue;
-                }
-
-                found++;
+                _output.WriteLine(
+                    "Origin: " +
+                    string.Join(", ", planar.GetOrigin()));
 
                 _output.WriteLine(
-                    $"  {label}: '{boundary.DisplayName}' " +
-                    $"face={boundary.AsFace() is not null} " +
-                    $"edge={boundary.AsEdge() is not null} " +
-                    $"vertex={boundary.AsVertex() is not null}");
+                    "First axis: " +
+                    string.Join(", ", planar.GetFirstAxis()));
 
-                var planar = boundary.AsFace()?.AsPlanarFace();
-
-                if (planar is not null)
-                {
-                    _output.WriteLine(
-                        $"    origin: " +
-                        string.Join(", ", planar.GetOrigin()));
-
-                    _output.WriteLine(
-                        $"    first axis: " +
-                        string.Join(", ", planar.GetFirstAxis()));
-
-                    _output.WriteLine(
-                        $"    second axis: " +
-                        string.Join(", ", planar.GetSecondAxis()));
-                }
-
-                var cylindrical = boundary.AsFace()?.AsCylindricalFace();
-
-                if (cylindrical is not null)
-                {
-                    _output.WriteLine(
-                        $"    origin: " +
-                        string.Join(", ", cylindrical.GetOrigin()));
-
-                    _output.WriteLine(
-                        $"    direction: " +
-                        string.Join(", ", cylindrical.GetDirection()));
-                }
-
-                var rectilinear = boundary.AsEdge()?.AsRectilinearEdge();
-
-                if (rectilinear is not null)
-                {
-                    _output.WriteLine(
-                        $"    origin: " +
-                        string.Join(", ", rectilinear.GetOrigin()));
-
-                    _output.WriteLine(
-                        $"    direction: " +
-                        string.Join(", ", rectilinear.GetDirection()));
-                }
+                _output.WriteLine(
+                    "Second axis: " +
+                    string.Join(", ", planar.GetSecondAxis()));
             }
 
-            Assert.True(
-                found > 0,
-                "No boundary of the shape could be read.");
+            var cylindrical = boundary.AsFace()?.AsCylindricalFace();
+
+            if (cylindrical is not null)
+            {
+                _output.WriteLine(
+                    "Origin: " +
+                    string.Join(", ", cylindrical.GetOrigin()));
+
+                _output.WriteLine(
+                    "Direction: " +
+                    string.Join(", ", cylindrical.GetDirection()));
+            }
+
+            var rectilinear = boundary.AsEdge()?.AsRectilinearEdge();
+
+            if (rectilinear is not null)
+            {
+                _output.WriteLine(
+                    "Origin: " +
+                    string.Join(", ", rectilinear.GetOrigin()));
+
+                _output.WriteLine(
+                    "Direction: " +
+                    string.Join(", ", rectilinear.GetDirection()));
+            }
+
+            Assert.False(string.IsNullOrWhiteSpace(boundary.DisplayName));
         });
     }
 

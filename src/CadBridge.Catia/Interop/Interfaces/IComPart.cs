@@ -93,6 +93,32 @@ internal interface IComPart
         get;
     }
 
+    [DispId(0x60050013)]
+    [return: MarshalAs(UnmanagedType.IDispatch)]
+    object CreateReferenceFromName(
+        [In, MarshalAs(UnmanagedType.BStr)]
+        ref string label);
+
+    [DispId(0x60050014)]
+    [return: MarshalAs(UnmanagedType.IDispatch)]
+    object CreateReferenceFromGeometry(
+        [In, MarshalAs(UnmanagedType.IDispatch)]
+        object element);
+
+    [DispId(0x60050015)]
+    [return: MarshalAs(UnmanagedType.IDispatch)]
+    object CreateReferenceFromObject(
+        [In, MarshalAs(UnmanagedType.IDispatch)]
+        object element);
+
+    [DispId(0x6005001D)]
+    [return: MarshalAs(UnmanagedType.IDispatch)]
+    object CreateReferenceFromBRepName(
+        [In, MarshalAs(UnmanagedType.BStr)]
+        ref string label,
+        [In, MarshalAs(UnmanagedType.IDispatch)]
+        object context);
+
     [DispId(0x60050016)]
     [return: MarshalAs(UnmanagedType.IDispatch)]
     object FindObjectByName(

@@ -436,22 +436,65 @@ CATIA'nın shape factory'si **88 üye** taşıyor ve her biri kendi tipini dönd
 
 `ShapeFactory` **MecMod'un `Part` arayüzünde** (0x60050006), PSTypeLib'in `Product` arayüzünde değil. Bu ayrım ilk denemede `DISP_E_MEMBERNOTFOUND` verdi ve düzeltildi.
 
-## PartServices ve topoloji gezinmesi — açık sorun
+## PartServices ve topoloji gezinmesi — çözüldü
 
-`GetSubElements` ile bir şeklin yüz, kenar ve köşelerine gitmek hedeflendi, ancak
-servis nesnesi elde edilemedi. API bildirildi ve çalışma zamanında
-`RPC_E_SERVERFAULT` veriyor. Bu madde açık kalıyor.
+**Servis nesnesi elde edildi.** CATIA'nın kendi yardım dosyası cevabı veriyor.
+`V5Automation.chm` içindeki `PartServices` sayfası şunu söylüyor:
 
-### Denenen yollar ve sonuçları
+> Set partServices = myPart.GetItem("CATPartServices")
 
-| Yol | Sonuç |
+Yani servis nesnesi `Part` üzerinden, jenerik ad erişimcisiyle ve
+**`CATPartServices`** adıyla alınıyor — `"PartServices"` adı değil.
+
+SDK'da `Part.PartServices` bu yolu deniyor: önce `GetItem("CATPartServices")`,
+sonra gövde koleksiyonu üzerinden aynı ad, en son olarak gövde koleksiyonunun
+kendisi (yedek yol).
+
+### Boyut sırası
+
+Yardım dosyası boyutları ters veriyordu varsayımı çürüttü:
+
+| Değer | Anlam |
 |---|---|
-| 85 tip kitaplığında `PartServices` adlı üye taraması | Hiçbir arayüzde yok |
-| Canlı nesnelerde late bound üye araması (`Application`, `ActiveDocument`, `Part`) | `DISP_E_UNKNOWNNAME` |
-| CLSID ile nesne üretme (116B88F3-C75A-4DEB-88E8-3E3B8FDFA215) | Anahtar var ama `REGDB_E_CLASSNOTREG` |
-| `Part.GetCustomerFactory` ile IID vermek | "The method GetCustomerFactory failed" |
-| `Application.GetItem("PartServices")` | Sonuç alınamadı, prob engellendi |
-| Servisi koleksiyon nesnesinden almak (`Part.Bodies`) | QI başarılı, çağrı `RPC_E_SERVERFAULT` |
+| 0 | köşe (vertex) |
+| 1 | kenar (edge) |
+| 2 | yüz (face) |
+
+SDK'ya `SubElementDimension` enum'u eklendi.
+
+### `GetBoundary` etiketi "Face1" değil
+
+`Shapes.GetBoundary(iLabel)` için yardım dosyası şunu söylüyor:
+*"iLabel: Identification of the Boundary object. See Reference.DisplayName."*
+
+Yani etiket, sınırın **GenericNaming** etiketidir. `CreateReferenceFromBRepName`
+sayfasındaki açıklama biçimi veriyor: *"the edge surrounded by the face extruded
+from line.12 of sketch.4 and the face..."*. Bu yüzden `"Face1"`, `"Edge1"`,
+`"PartBody.Face1"` gibi basit etiketler **reddediliyor** (E_FAIL, 0x80004005).
+
+Doğru sıra: `GetSubElements` → `Reference.DisplayName` → `GetBoundary`.
+
+### Canlı CATIA B32'de ölçülen sonuç
+
+| İşlem | Sonuç |
+|---|---|
+| `GetItem("CATPartServices")` | Servis nesnesi elde edildi |
+| `GetItem` bilinmeyen ad | `NotImplementedException` — "The method GetItem failed" |
+| `CreateReferenceFromGeometry(shape)` | Çalışıyor, `DisplayName` = şeklin adı |
+| `CreateReferenceFromBRepName("Face1", shape)` | `ArgumentException` — "The method CreateReferenceFromBRepName failed" |
+| `GetSubElements(gövde, boyut)` | Çalışıyor |
+| `GetSubElements(şekil, boyut)` | "Type mismatch between source and destination types" |
+
+Son satır bir marshalling sorunudur, lisans sorunu değil. Gövde yolu
+çalıştığı için API gövdeyi esas alır.
+
+### CATIA'nın hata tipleri karışık
+
+CATIA aynı hatayı üç farklı .NET tipiyle bildiriyor: `COMException` (HRESULT
+korunur), `NotImplementedException` ("The method X failed") ve `ArgumentException`
+("The method X failed"). Bu yüzden SDK'nın COM çağrılarını sarmalayan her yeri
+`COMException`'a indirgemek doğru değildir; çağrı yolu hatanın tipini
+korumalıdır.
 
 ### Öğrenilenler
 
@@ -461,28 +504,33 @@ arayüz IID'sine yanıt veriyor. Bu yüzden `nesne is IXxx` tip denetimi tek ba�
 `Part.GeometricElements` gibi koleksiyonların hepsi `IComPartServices`'e
 dönüşüyor, oysa hiçbiri servis nesnesi değil.
 
-**`PartServices` bir odl arayüzü.** Tip kitaplığında `odl` olarak tanımlı ve
-nesnenin IDispatch'i "GetSubElements" adını çözmüyor. Bu yüzden
-`InterfaceIsIDispatch` ile bildirilmiş bir sözleşme doğru çağrıyı üretmiyor;
-vtable sırasına göre `InterfaceIsIUnknown` ile bildirilmesi gerekiyor.
+**`PartServices` bir `odl, dual` arayüzü.** İlk sürümde
+`InterfaceIsIUnknown` ile bildirilmişti; bu, IDispatch'in dört yuvasını atlayıp
+vtable sırasını kaydırıyordu. `InterfaceIsIDispatch` ile düzeltildi.
 
 **odl arayüzlerde `bool` dört bayt olur.** IDispatch'te `VARIANT_BOOL` iki bayttır
 ve `MarshalAs(UnmanagedType.VariantBool)` şarttır. Bu olmadan yığın kayar ve sunucu
 `RPC_E_SERVERFAULT` verir. Bu, `SAFEARRAY` bulgularıyla aynı sınıftan bir
 marshalling hatasıdır.
 
-### Kalan ihtiyaç
+### Araç: CATIA'nın yardım dosyası çevrimdışı okunabiliyor
 
-Servis nesnesinin gerçekten nasıl elde edildiği. Muhtemel yollar: CATIA V5
-belgelerinde geçen bir erişim deseni, ya da `Part` arayüzünün tüm üyelerinin
-vtable sırasıyla tek tek denenmesi. İkincisi denendi: `Part` üzerindeki
-on sekiz okunabilir üyeden hiçbiri "GetSubElements" adını çözmüyor.
+CATIA kurulumundaki `V5Automation.chm` (18 MB) `hh.exe -decompile` ile bir
+klasöre açılabiliyor. İçinde arayüz arayüz sayfaları var; her sayfa üyeleri,
+parametre yönlerini ve **çalışma zamanı örneklerini** veriyor. `PartServices`
+sayfası bu sayede okundu.
+
+```
+C:\Program Files\Dassault Systemes\B32\win_b64\code\bin\V5Automation.chm
+```
+
+Döküm geçici bir klasöre açılmalı, depoya girmemeli.
 
 ### Araçlar
 
 Tip kitaplığı okuyucu `--member` filtresiyle bir üyeye sahip arayüzleri arar.
-IDispatch probu ise canlı nesnelerde ad çözümlemesi yapar. İkisi de
-`oleview/` klasöründeki IDL dökümleriyle birlikte ileride kullanılabilir.
+IDispatch probu ise canlı nesnelerde ad çözümlemesi yapar. Yardım dosyasının
+çevrimdışı dökümü üçüncü ve en güçlü araçtır.
 
 ## NuGet paketi
 

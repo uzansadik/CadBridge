@@ -220,13 +220,23 @@ foreach (var parameter in part.Parameters)
 
 ### Bir şeklin topolojisi
 
-CATIA bir şeklin yüz, kenar ve köşelerini etiketleriyle adresler. Şekil
-veya sketch koleksiyonunun `GetBoundary` üyesi bunlardan birini döndürür.
+Parça servisleri bir gövdenin yüz, kenar ve köşelerini sıralar. Her öğe bir
+referanstır ve `DisplayName` değeri sınırın **genel adlandırma etiketidir**.
+Şekil koleksiyonunun `GetBoundary` üyesi tam olarak bu etiketi bekler.
 
 ```csharp
-var shapes = part.Bodies.Item(1).Shapes;
+var body = part.Bodies.Item(1);
 
-var boundary = shapes.GetBoundary("Face1");
+var services = part.PartServices;
+
+var faces = services.GetSubElements(body, SubElementDimension.Face);
+
+Console.WriteLine($"{faces.Count} yüz");
+
+// Etiket "Face1" değil, genel adlandırma etiketidir.
+string label = faces.Item(1).DisplayName;
+
+var boundary = body.Shapes.GetBoundary(label);
 
 Console.WriteLine(boundary.DisplayName);
 
@@ -239,7 +249,12 @@ if (planar is not null)
     Console.WriteLine(string.Join(", ", planar.GetSecondAxis()));
 }
 
-var edge = shapes.GetBoundary("Edge1").AsEdge()?.AsRectilinearEdge();
+var edge = services
+    .GetSubElements(body, SubElementDimension.Edge)
+    .Item(1)
+    .AsBoundary()?
+    .AsEdge()?
+    .AsRectilinearEdge();
 
 if (edge is not null)
 {
@@ -251,6 +266,8 @@ if (edge is not null)
 `AsFace()`, `AsEdge()` ve `AsVertex()` sınır başka bir türdeyse `null`
 döndürür. `PlanarFace`, `CylindricalFace` ve `RectilinearEdge` üyeleri
 geometri başka bir biçimdeyse `null` döndürür.
+
+`SubElementDimension` sıfırdan başlar: `Vertex`, `Edge` ve `Face`.
 
 ## Görüntüleme
 
@@ -342,7 +359,7 @@ DISPID aramak için önerilen yoldur.
 | Async katman yok | Yukarıdaki thread bölümüne bakın |
 | Ağaç varsayılan olarak revizyonu taşır | `includeRevision: false` ile kapatılır |
 | Canlı koleksiyon sıralaması kırılgan | Belgeler `Documents` sıralanırken kapatılırsa sıralama alttaki COM hatasıyla başarısız olur |
-| Parça servislerine erişilemiyor | `Part.PartServices` CATIA V5 B32'de `RPC_E_SERVERFAULT` veriyor. Topoloji için `GetBoundary` kullanılmalı |
+| Parça servisleri bir gövde istiyor | `GetSubElements` bir gövde kabul ediyor. Şekil CATIA V5 B32'de tip uyuşmazlığıyla reddediliyor |
 | Yalnızca Windows | `net10.0-windows`, CATIA da yalnızca Windows'ta çalışır |
 | CATIA kurulumu gerekir | Her işlem canlı bir CATIA oturumunu sürer |
 

@@ -4,19 +4,35 @@ using CadBridge.Catia.Interop.Interfaces;
 namespace CadBridge.Catia.Parts;
 
 /// <summary>
+/// The dimension of the sub elements that the part services return.
+/// </summary>
+public enum SubElementDimension
+{
+    /// <summary>The vertices of the element.</summary>
+    Vertex = 0,
+
+    /// <summary>The edges of the element.</summary>
+    Edge = 1,
+
+    /// <summary>The faces of the element.</summary>
+    Face = 2,
+}
+
+/// <summary>
 /// Gives access to the topology of the shapes of a part.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Known issue on CATIA V5 B32: the call fails with
-/// <c>RPC_E_SERVERFAULT</c>. The service object could not be obtained
-/// yet. The project state records every route that was tried.
+/// The service is a CATIA extension of the part. It is reached with
+/// the generic named accessor of <c>AnyObject</c> and the name
+/// <c>CATPartServices</c>, which is the route the CATIA
+/// documentation uses.
 /// </para>
 /// <para>
-/// CATIA does not expose this service through a member of the
-/// application, the document or the part, and the service cannot be
-/// created on its own. The services are therefore taken from the
-/// bodies collection of the part.
+/// Every returned item is a <see cref="Reference"/>. Its
+/// <see cref="Reference.DisplayName"/> carries the generic naming
+/// label of the boundary. That label is the one the
+/// <c>GetBoundary</c> member of a shape collection expects.
 /// </para>
 /// </remarks>
 public sealed class PartServices
@@ -37,15 +53,17 @@ public sealed class PartServices
         (IComPartServices)_reference.Value;
 
     /// <summary>
-    /// Gets the sub elements of a shape.
+    /// Gets the sub elements of a shape or a body.
     /// </summary>
-    /// <param name="element">The shape to inspect.</param>
+    /// <param name="element">The shape or the body to inspect.</param>
     /// <param name="dimension">
-    /// The dimension of the sub elements. One returns the faces,
-    /// two the edges and three the vertices of a solid.
+    /// The dimension of the sub elements. Zero returns the vertices,
+    /// one the edges and two the faces.
     /// </param>
     /// <param name="duplicates">
-    /// Whether duplicated sub elements are returned.
+    /// Whether duplicated sub elements are returned. When it is
+    /// false, CATIA removes the elements that share a label and a
+    /// selecting feature.
     /// </param>
     public ReferenceCollection GetSubElements(
         CatiaObject element,
@@ -63,13 +81,15 @@ public sealed class PartServices
     }
 
     /// <summary>
-    /// Gets the sub elements of a shape that are near another shape.
+    /// Gets the sub elements of a shape or a body that are the
+    /// closest to another shape or body.
     /// </summary>
-    /// <param name="element">The shape to inspect.</param>
+    /// <param name="element">The shape or the body to inspect.</param>
     /// <param name="dimension">
-    /// The dimension of the sub elements.
+    /// The dimension of the sub elements. Zero returns the vertices,
+    /// one the edges and two the faces.
     /// </param>
-    /// <param name="nearElement">The shape to measure the distance from.</param>
+    /// <param name="nearElement">The shape or the body to measure from.</param>
     /// <param name="duplicates">
     /// Whether duplicated sub elements are returned.
     /// </param>
@@ -91,8 +111,53 @@ public sealed class PartServices
         return new ReferenceCollection(_session, references);
     }
 
-    private static object ToAnyObject(CatiaObject element)
+    private static IComAnyObject ToAnyObject(CatiaObject element)
     {
-        return element.RawCom;
+        if (element.RawCom is IComAnyObject any)
+        {
+            return any;
+        }
+
+        throw new InvalidOperationException(
+            "The object is not a CATIA object.");
+    }
+
+    /// <summary>
+    /// Gets the sub elements of a shape or a body.
+    /// </summary>
+    /// <param name="element">The shape or the body to inspect.</param>
+    /// <param name="dimension">The dimension of the sub elements.</param>
+    /// <param name="duplicates">
+    /// Whether duplicated sub elements are returned.
+    /// </param>
+    public ReferenceCollection GetSubElements(
+        CatiaObject element,
+        SubElementDimension dimension,
+        bool duplicates = false)
+    {
+        return GetSubElements(element, (int)dimension, duplicates);
+    }
+
+    /// <summary>
+    /// Gets the sub elements of a shape or a body that are the
+    /// closest to another shape or body.
+    /// </summary>
+    /// <param name="element">The shape or the body to inspect.</param>
+    /// <param name="dimension">The dimension of the sub elements.</param>
+    /// <param name="nearElement">The shape or the body to measure from.</param>
+    /// <param name="duplicates">
+    /// Whether duplicated sub elements are returned.
+    /// </param>
+    public ReferenceCollection GetNearSubElements(
+        CatiaObject element,
+        SubElementDimension dimension,
+        CatiaObject nearElement,
+        bool duplicates = false)
+    {
+        return GetNearSubElements(
+            element,
+            (int)dimension,
+            nearElement,
+            duplicates);
     }
 }

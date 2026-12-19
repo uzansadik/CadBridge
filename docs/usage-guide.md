@@ -219,13 +219,24 @@ foreach (var parameter in part.Parameters)
 
 ### The topology of a shape
 
-CATIA addresses the faces, edges and vertices of a shape by their label. The
-`GetBoundary` member of a shape or a sketch collection returns one.
+The part services enumerate the faces, edges and vertices of a body. Every
+item is a reference whose `DisplayName` is the **generic naming label** of
+the boundary. That label is what the `GetBoundary` member of a shape
+collection expects.
 
 ```csharp
-var shapes = part.Bodies.Item(1).Shapes;
+var body = part.Bodies.Item(1);
 
-var boundary = shapes.GetBoundary("Face1");
+var services = part.PartServices;
+
+var faces = services.GetSubElements(body, SubElementDimension.Face);
+
+Console.WriteLine($"{faces.Count} faces");
+
+// The label is not "Face1" but a generic naming label.
+string label = faces.Item(1).DisplayName;
+
+var boundary = body.Shapes.GetBoundary(label);
 
 Console.WriteLine(boundary.DisplayName);
 
@@ -238,7 +249,12 @@ if (planar is not null)
     Console.WriteLine(string.Join(", ", planar.GetSecondAxis()));
 }
 
-var edge = shapes.GetBoundary("Edge1").AsEdge()?.AsRectilinearEdge();
+var edge = services
+    .GetSubElements(body, SubElementDimension.Edge)
+    .Item(1)
+    .AsBoundary()?
+    .AsEdge()?
+    .AsRectilinearEdge();
 
 if (edge is not null)
 {
@@ -250,6 +266,8 @@ if (edge is not null)
 `AsFace()`, `AsEdge()` and `AsVertex()` return `null` when the boundary is of
 another kind. The `PlanarFace`, `CylindricalFace` and `RectilinearEdge`
 members return `null` when the geometry has another shape.
+
+`SubElementDimension` counts from zero: `Vertex`, `Edge` and `Face`.
 
 ## Viewing
 
@@ -340,7 +358,7 @@ a DISPID before adding a member to a COM contract.
 | No async facade | See the threading section above |
 | The product tree carries the revision by default | Opt out with `includeRevision: false` |
 | Live collection enumeration is fragile | If a document is closed while `Documents` is being enumerated, the enumeration fails with the underlying COM error |
-| The part services are not reachable | `Part.PartServices` fails with `RPC_E_SERVERFAULT` on CATIA V5 B32. Use `GetBoundary` for the topology |
+| The part services need a body | `GetSubElements` accepts a body. A shape is rejected with a type mismatch on CATIA V5 B32 |
 | Windows only | `net10.0-windows`, CATIA is Windows only |
 | A CATIA installation is required | Every operation drives a live CATIA |
 

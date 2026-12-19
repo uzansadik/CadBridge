@@ -78,6 +78,7 @@ The full documentation is under [docs/](docs/index.md), with a
 | [Measurement and performance](docs/measurement-and-performance.md) | The measurement tool, profile results, optimization evidence |
 | [Lifecycle and errors](docs/lifecycle-and-errors.md) | Dispose rules, failure scenarios, the HRESULT contract |
 | [Usage guide](docs/usage-guide.md) | Getting started, threading rules, API summary |
+| [Examples](docs/examples.md) | Runnable examples with the real output of each one |
 | [Testing strategy](docs/testing.md) | Unit and integration tests, isolated failure simulation |
 
 ## Development Status

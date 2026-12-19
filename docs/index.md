@@ -36,6 +36,7 @@ The library addresses two problems:
 | [Measurement and performance](measurement-and-performance.md) | The measurement tool, profile results, optimization evidence |
 | [Lifecycle and errors](lifecycle-and-errors.md) | Dispose rules, failure scenarios, the HRESULT contract |
 | [Usage guide](usage-guide.md) | Getting started, threading rules, API summary, the measurement tool |
+| [Examples](examples.md) | Runnable examples with the real output of each one |
 | [Testing strategy](testing.md) | Unit and integration tests, isolated failure simulation |
 
 ## Project state and roadmap

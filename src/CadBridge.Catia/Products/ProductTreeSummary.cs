@@ -47,6 +47,8 @@ public sealed record ProductTreeSummary
     /// <summary>
     /// Gets the number of distinct part numbers found in the tree.
     /// The comparison is ordinal and empty values count as one value.
+    /// The root node is included, so the value can be one higher than
+    /// <see cref="UniqueReferenceCount"/>.
     /// </summary>
     public int UniquePartNumberCount { get; init; }
 

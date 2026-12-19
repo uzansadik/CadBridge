@@ -45,7 +45,7 @@ internal static class BenchmarkCommandLine
     {
         return args.Any(argument =>
             argument is "--benchmark" or "-b" or "--profile"
-                or "--probe-documents" or "--type-lib");
+                or "--probe-documents" or "--type-lib" or "--demo");
     }
 
     /// <summary>
@@ -68,6 +68,7 @@ internal static class BenchmarkCommandLine
         bool runsBenchmark = false;
         bool runsProfile = false;
         bool runsDocumentProbe = false;
+        bool runsDemo = false;
         bool activatesNonProductDocument = false;
         string? typeLibraryPath = null;
         string? interfaceName = null;
@@ -91,6 +92,10 @@ internal static class BenchmarkCommandLine
 
                 case "--probe-documents":
                     runsDocumentProbe = true;
+                    break;
+
+                case "--demo":
+                    runsDemo = true;
                     break;
 
                 case "--activate":
@@ -240,6 +245,7 @@ internal static class BenchmarkCommandLine
             RunsBenchmark = runsBenchmark,
             RunsProfile = runsProfile,
             RunsDocumentProbe = runsDocumentProbe,
+            RunsDemo = runsDemo,
             ActivatesNonProductDocument = activatesNonProductDocument,
             TypeLibraryPath = typeLibraryPath,
             InterfaceName = interfaceName,

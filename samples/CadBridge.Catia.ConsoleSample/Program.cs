@@ -1,5 +1,6 @@
 ﻿using CadBridge.Catia;
 using CadBridge.Catia.ConsoleSample.Benchmark;
+using CadBridge.Catia.ConsoleSample.Demo;
 using CadBridge.Catia.ConsoleSample.Diagnostics;
 using CadBridge.Catia.Documents;
 
@@ -35,6 +36,11 @@ internal static class Program
             {
                 return BenchmarkRunner.RunDocumentProbe(
                     options.ActivatesNonProductDocument);
+            }
+
+            if (options.RunsDemo)
+            {
+                return DemoRunner.Run();
             }
 
             if (options.TypeLibraryPath is not null)

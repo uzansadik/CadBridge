@@ -37,6 +37,7 @@ Kütüphane iki temel sorunu çözer:
 | [Ölçüm ve performans](measurement-and-performance.md) | Ölçüm aracı, profil sonuçları, optimizasyon kanıtları |
 | [Yaşam döngüsü ve hatalar](lifecycle-and-errors.md) | Dispose kuralları, hata senaryoları, HRESULT sözleşmesi |
 | [Kullanım rehberi](usage-guide.md) | Hızlı başlangıç, thread kuralları, API özeti, ölçüm aracı |
+| [Kullanım örnekleri](examples.md) | Çalıştırılabilir örnekler ve her birinin gerçek çıktısı |
 | [Test stratejisi](testing.md) | Birim ve entegrasyon testleri, izole hata canlandırma |
 
 ## Proje durumu ve yol haritası

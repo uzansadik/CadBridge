@@ -46,6 +46,11 @@ internal sealed class BenchmarkOptions
     internal bool RunsDocumentProbe { get; init; }
 
     /// <summary>
+    /// Gets whether the read only demo runs.
+    /// </summary>
+    internal bool RunsDemo { get; init; }
+
+    /// <summary>
     /// Gets the path of the type library to inspect.
     /// It is null when the type library mode does not run.
     /// </summary>

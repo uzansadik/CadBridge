@@ -43,11 +43,19 @@ internal static class Program
                 return DemoRunner.Run();
             }
 
+            if (options.ProbeMember is not null)
+            {
+                DispatchProbe.Run(options.ProbeMember);
+
+                return 0;
+            }
+
             if (options.TypeLibraryPath is not null)
             {
                 TypeLibraryInspector.Run(
                     options.TypeLibraryPath,
-                    options.InterfaceName);
+                    options.InterfaceName,
+                    options.MemberName);
 
                 return 0;
             }

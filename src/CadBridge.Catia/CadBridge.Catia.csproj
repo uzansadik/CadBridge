@@ -37,6 +37,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="CadBridge.Catia.UnitTests" />
+        <InternalsVisibleTo Include="CadBridge.ConsoleSample" />
     </ItemGroup>
 
     <ItemGroup>

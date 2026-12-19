@@ -117,6 +117,36 @@ public sealed class Part : CatiaObject
     }
 
     /// <summary>
+    /// Gets the part services of the part.
+    /// The services give access to the topology of the shapes.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Known issue on CATIA V5 B32: the service call fails with
+    /// <c>RPC_E_SERVERFAULT</c>. See <see cref="PartServices"/>.
+    /// </para>
+    /// <para>
+    /// CATIA does not expose the service through a member, so it is
+    /// taken from the bodies collection.
+    /// </para>
+    /// </remarks>
+    public PartServices PartServices
+    {
+        get
+        {
+            var bodies = Com.Bodies;
+
+            if (bodies is IComPartServices services)
+            {
+                return new PartServices(Session, services);
+            }
+
+            throw new InvalidOperationException(
+                "The part does not provide the part services.");
+        }
+    }
+
+    /// <summary>
     /// Gets the factory that creates the PartDesign features.
     /// </summary>
     public ShapeFactory? ShapeFactory

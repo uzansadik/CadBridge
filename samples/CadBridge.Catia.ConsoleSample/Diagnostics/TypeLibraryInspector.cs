@@ -20,7 +20,10 @@ internal static class TypeLibraryInspector
         int regKind,
         out ITypeLib typeLib);
 
-    internal static void Run(string typeLibPath, string? interfaceName)
+    internal static void Run(
+        string typeLibPath,
+        string? interfaceName,
+        string? memberName)
     {
         LoadTypeLibEx(typeLibPath, 2, out var typeLib);
 
@@ -57,11 +60,69 @@ internal static class TypeLibraryInspector
 
             typeLib.GetTypeInfo(index, out ITypeInfo typeInfo);
 
+            if (memberName is not null)
+            {
+                if (!HasMember(typeInfo, memberName))
+                {
+                    continue;
+                }
+            }
+
             Console.WriteLine();
             Console.WriteLine($"=== {name} ===");
 
             DumpMembers(typeInfo);
         }
+    }
+
+    /// <summary>
+    /// Checks whether the type info has a member whose name contains
+    /// the given text.
+    /// </summary>
+    private static bool HasMember(ITypeInfo typeInfo, string memberName)
+    {
+        typeInfo.GetTypeAttr(out IntPtr typeAttrPointer);
+
+        var typeAttr = Marshal.PtrToStructure<TYPEATTR>(
+            typeAttrPointer);
+
+        int functionCount = typeAttr.cFuncs;
+
+        typeInfo.ReleaseTypeAttr(typeAttrPointer);
+
+        for (int index = 0; index < functionCount; index++)
+        {
+            typeInfo.GetFuncDesc(index, out IntPtr pointer);
+
+            try
+            {
+                var funcDesc = Marshal.PtrToStructure<FUNCDESC>(pointer);
+
+                var names = new string[funcDesc.cParams + 1];
+
+                typeInfo.GetNames(
+                    funcDesc.memid,
+                    names,
+                    names.Length,
+                    out int nameCount);
+
+                for (int name = 0; name < nameCount; name++)
+                {
+                    if (names[name].Contains(
+                        memberName,
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+            }
+            finally
+            {
+                typeInfo.ReleaseFuncDesc(pointer);
+            }
+        }
+
+        return false;
     }
 
     private static void DumpEnum(ITypeInfo typeInfo, int variableCount)

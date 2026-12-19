@@ -18,6 +18,7 @@ public sealed class CatiaApplication : IDisposable
 
     private readonly ComReference _reference;
 
+
     private IComApplication Com =>
         (IComApplication)_reference.Value;
 

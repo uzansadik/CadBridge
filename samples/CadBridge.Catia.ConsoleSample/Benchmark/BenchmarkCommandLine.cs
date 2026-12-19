@@ -45,7 +45,8 @@ internal static class BenchmarkCommandLine
     {
         return args.Any(argument =>
             argument is "--benchmark" or "-b" or "--profile"
-                or "--probe-documents" or "--type-lib" or "--demo");
+                or "--probe-documents" or "--type-lib" or "--demo"
+                or "--probe-member");
     }
 
     /// <summary>
@@ -72,6 +73,7 @@ internal static class BenchmarkCommandLine
         bool activatesNonProductDocument = false;
         string? typeLibraryPath = null;
         string? interfaceName = null;
+        string? probeMember = null;
 
         for (int index = 0; index < args.Length; index++)
         {
@@ -129,6 +131,21 @@ internal static class BenchmarkCommandLine
                     }
 
                     interfaceName = output;
+
+                    break;
+
+                case "--probe-member":
+                    if (!TryReadValue(
+                        args,
+                        ref index,
+                        inlineValue,
+                        out output))
+                    {
+                        error = "Invalid value for --probe-member.";
+                        return false;
+                    }
+
+                    probeMember = output;
 
                     break;
 
@@ -249,6 +266,7 @@ internal static class BenchmarkCommandLine
             ActivatesNonProductDocument = activatesNonProductDocument,
             TypeLibraryPath = typeLibraryPath,
             InterfaceName = interfaceName,
+            ProbeMember = probeMember,
         };
 
         return true;

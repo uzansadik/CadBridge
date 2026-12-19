@@ -63,6 +63,17 @@ internal sealed class BenchmarkOptions
     internal string? InterfaceName { get; init; }
 
     /// <summary>
+    /// Gets the member name to search for. It is null when every
+    /// interface is printed.
+    /// </summary>
+    internal string? MemberName { get; init; }
+
+    /// <summary>
+    /// Gets the member name to probe with late binding.
+    /// </summary>
+    internal string? ProbeMember { get; init; }
+
+    /// <summary>
     /// Gets whether the probe activates a non product document.
     /// It changes the active document of the CATIA session for a
     /// moment and restores it afterwards.

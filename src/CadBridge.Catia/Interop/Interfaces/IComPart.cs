@@ -38,6 +38,12 @@ internal interface IComPart
         get;
     }
 
+    [DispId(0x6005001E)]
+    [return: MarshalAs(UnmanagedType.IDispatch)]
+    object GetCustomerFactory(
+        [In, MarshalAs(UnmanagedType.BStr)]
+        ref string factoryIid);
+
     [DispId(0x6005000A)]
     IComGeometricElements GeometricElements
     {

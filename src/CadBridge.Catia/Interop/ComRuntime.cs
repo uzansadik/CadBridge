@@ -55,4 +55,30 @@ internal static class ComRuntime
                 $"COM object '{progId}' does not implement " +
                 $"'{typeof(T).Name}'.");
     }
+
+    /// <summary>
+    /// Creates a COM object from its class id.
+    /// CATIA exposes some services only as a standalone class that
+    /// is not reachable through a member.
+    /// </summary>
+    public static T CreateClass<T>(Guid classId)
+        where T : class
+    {
+        var type = Type.GetTypeFromCLSID(classId, throwOnError: false);
+
+        if (type is null)
+        {
+            throw new InvalidOperationException(
+                $"The COM class '{classId}' is not registered.");
+        }
+
+        var instance = Activator.CreateInstance(type)
+            ?? throw new InvalidOperationException(
+                $"The COM class '{classId}' could not be created.");
+
+        return instance as T
+            ?? throw new InvalidCastException(
+                $"The COM class '{classId}' does not implement " +
+                $"'{typeof(T).Name}'.");
+    }
 }

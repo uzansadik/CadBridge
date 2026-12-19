@@ -12,6 +12,12 @@ public abstract class CatiaObject
 
     internal ComSession Session { get; }
 
+    /// <summary>
+    /// Gets the underlying COM object. It is used by the services
+    /// that take a CATIA object as an argument.
+    /// </summary>
+    internal object RawCom => _reference.Value;
+
     internal CatiaObject(
         ComSession session,
         object com,

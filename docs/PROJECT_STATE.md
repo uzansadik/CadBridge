@@ -351,6 +351,54 @@ CATIA'nın shape factory'si **88 üye** taşıyor ve her biri kendi tipini dönd
 
 `ShapeFactory` **MecMod'un `Part` arayüzünde** (0x60050006), PSTypeLib'in `Product` arayüzünde değil. Bu ayrım ilk denemede `DISP_E_MEMBERNOTFOUND` verdi ve düzeltildi.
 
+## PartServices ve topoloji gezinmesi — açık sorun
+
+`GetSubElements` ile bir şeklin yüz, kenar ve köşelerine gitmek hedeflendi, ancak
+servis nesnesi elde edilemedi. API bildirildi ve çalışma zamanında
+`RPC_E_SERVERFAULT` veriyor. Bu madde açık kalıyor.
+
+### Denenen yollar ve sonuçları
+
+| Yol | Sonuç |
+|---|---|
+| 85 tip kitaplığında `PartServices` adlı üye taraması | Hiçbir arayüzde yok |
+| Canlı nesnelerde late bound üye araması (`Application`, `ActiveDocument`, `Part`) | `DISP_E_UNKNOWNNAME` |
+| CLSID ile nesne üretme (116B88F3-C75A-4DEB-88E8-3E3B8FDFA215) | Anahtar var ama `REGDB_E_CLASSNOTREG` |
+| `Part.GetCustomerFactory` ile IID vermek | "The method GetCustomerFactory failed" |
+| `Application.GetItem("PartServices")` | Sonuç alınamadı, prob engellendi |
+| Servisi koleksiyon nesnesinden almak (`Part.Bodies`) | QI başarılı, çağrı `RPC_E_SERVERFAULT` |
+
+### Öğrenilenler
+
+**CATIA'nın QI davranışı tuzak.** Sunucu, bir nesneye sorulan çok sayıdaki CATIA
+arayüz IID'sine yanıt veriyor. Bu yüzden `nesne is IXxx` tip denetimi tek başına
+"nesne bu arayüzü uygular" anlamına gelmiyor; `Part.Bodies`, `Part.AxisSystems`,
+`Part.GeometricElements` gibi koleksiyonların hepsi `IComPartServices`'e
+dönüşüyor, oysa hiçbiri servis nesnesi değil.
+
+**`PartServices` bir odl arayüzü.** Tip kitaplığında `odl` olarak tanımlı ve
+nesnenin IDispatch'i "GetSubElements" adını çözmüyor. Bu yüzden
+`InterfaceIsIDispatch` ile bildirilmiş bir sözleşme doğru çağrıyı üretmiyor;
+vtable sırasına göre `InterfaceIsIUnknown` ile bildirilmesi gerekiyor.
+
+**odl arayüzlerde `bool` dört bayt olur.** IDispatch'te `VARIANT_BOOL` iki bayttır
+ve `MarshalAs(UnmanagedType.VariantBool)` şarttır. Bu olmadan yığın kayar ve sunucu
+`RPC_E_SERVERFAULT` verir. Bu, `SAFEARRAY` bulgularıyla aynı sınıftan bir
+marshalling hatasıdır.
+
+### Kalan ihtiyaç
+
+Servis nesnesinin gerçekten nasıl elde edildiği. Muhtemel yollar: CATIA V5
+belgelerinde geçen bir erişim deseni, ya da `Part` arayüzünün tüm üyelerinin
+vtable sırasıyla tek tek denenmesi. İkincisi denendi: `Part` üzerindeki
+on sekiz okunabilir üyeden hiçbiri "GetSubElements" adını çözmüyor.
+
+### Araçlar
+
+Tip kitaplığı okuyucu `--member` filtresiyle bir üyeye sahip arayüzleri arar.
+IDispatch probu ise canlı nesnelerde ad çözümlemesi yapar. İkisi de
+`oleview/` klasöründeki IDL dökümleriyle birlikte ileride kullanılabilir.
+
 ## Yaşam döngüsü testleri
 
 | Test | Sonuç |

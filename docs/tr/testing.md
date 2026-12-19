@@ -4,8 +4,8 @@ Kütüphanenin iki test projesi ve farklı işleri var.
 
 | Proje | CATIA gerekir mi | Adet | Amacı |
 |---|---|---|---|
-| `tests/CadBridge.Catia.UnitTests` | Hayır | 36 | Yaşam döngüsü kuralları, hata sözleşmesi, ağaç özeti, gruplama kuralı |
-| `tests/CadBridge.Catia.IntegrationTests` | Evet | 15 | Canlı oturuma karşı gerçek davranış |
+| `tests/CadBridge.Catia.UnitTests` | Hayır | 52 | Yaşam döngüsü kuralları, hata sözleşmesi, ağaç özeti, gruplama kuralı, görüntüleme ve topoloji marshalling'i |
+| `tests/CadBridge.Catia.IntegrationTests` | Evet | 37 | Canlı oturuma karşı gerçek davranış |
 
 ## Birim testleri
 
@@ -53,6 +53,8 @@ gözlemlenebilir davranışı, kullanıcı oturumuna dokunmadan üretir.
 | Ağaç özeti | Düğüm, yaprak, ara düğüm ve derinlik sayıları; kök sayılıyor; imza kararlı ve sıra, ad, parça numarası veya revizyon değişince değişiyor |
 | BOM gruplaması | Tekrar eden referanslar tek satırda kullanım adediyle birleşiyor; farklı revizyonlar ayrı kalıyor; aynı instance adı farklı referanslarda ayrı kalıyor; kök satır değil; çözümlenemeyen referans kendi satırında |
 | Referans takibi | Sayaçlar her izlenen referansı, toplananları ve sıkıştırmaları bildiriyor |
+| Görüntüleme | Bakış noktası koordinatları üç değerini koruyor; kamera verilen vektör ve açıyla taşınıyor ve dönüyor; altı enum gidiş-dönüş yapıyor; ışık kaynağı koleksiyonu ekliyor ve kaldırıyor |
+| Topoloji | Sınır etiketiyle okunuyor, yüz ve düzlem yüz olarak tanınıyor, kökeni ve eksenleri üç değerini koruyor |
 
 ## Entegrasyon testleri
 
@@ -98,6 +100,11 @@ açık bir başarısızlık kullanılır.
 | `Components_CanBeAddedAndRemoved` | Bileşen eklenip kaldırılabiliyor |
 | `RepeatedReferences_AreCountedAsUsageAndAsOneReference` | Bir referansın iki instance'ı kullanım adedi 2 ile tek satır üretiyor |
 | `Catia_KeepsPartNumbersUniqueInADocument` | CATIA parça numaralarını benzersizleştiriyor ve çakışan yazmayı yok sayıyor |
+| `Viewer3D_ReadsTheViewpointOfTheActiveViewer` | Köken, bakış ve yukarı yönü üç değerini koruyor; sınırlar ve modlar okunabiliyor |
+| `Viewer3D_WritesTheViewpointBackUnchanged` | Bakış noktası setter'ları gidiş-dönüş yapıyor |
+| `Viewer3D_MovesAndRotatesTheCamera` | Translate ve Rotate görüntüleyiciye ulaşıyor; sonrasında sahne yeniden çerçeveleniyor |
+| `Document_ExposesItsCameras` | Belgenin kamera koleksiyonu okunabiliyor ve bir kamera oluşturulabiliyor |
+| `Shapes_ReturnTheirBoundariesByLabel` | Bir şeklin yüz, kenar ve köşeleri etiketleriyle erişilebilir |
 
 ### İzolasyon
 

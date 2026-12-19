@@ -208,7 +208,72 @@ Output:
 That is the output when nothing is selected. `Selection.Clear()` empties the
 selection.
 
-## Example 5 — The measurement tool
+## Example 5 — The topology of a shape
+
+CATIA addresses the faces, edges and vertices of a shape by their label.
+`GetBoundary` returns one.
+
+```csharp
+var part = document.AsPartDocument().Part;
+
+var shapes = part.Bodies.Item(1).Shapes;
+
+var boundary = shapes.GetBoundary("Face1");
+
+Console.WriteLine(boundary.DisplayName);
+
+var planar = boundary.AsFace()?.AsPlanarFace();
+
+if (planar is not null)
+{
+    Console.WriteLine(string.Join(", ", planar.GetOrigin()));
+    Console.WriteLine(string.Join(", ", planar.GetFirstAxis()));
+    Console.WriteLine(string.Join(", ", planar.GetSecondAxis()));
+}
+
+var edge = shapes.GetBoundary("Edge1").AsEdge()?.AsRectilinearEdge();
+
+if (edge is not null)
+{
+    Console.WriteLine(string.Join(", ", edge.GetOrigin()));
+    Console.WriteLine(string.Join(", ", edge.GetDirection()));
+}
+```
+
+`AsFace()`, `AsEdge()` and `AsVertex()` return `null` when the boundary is
+of another kind, so the null checks above are the normal case, not the
+exception.
+
+## Example 6 — The three dimensional viewer
+
+```csharp
+var viewer = catia.ActiveWindow.ActiveViewer;
+
+var viewer3D = viewer.AsViewer3D();
+
+var viewpoint = viewer3D.Viewpoint3D;
+
+Console.WriteLine(string.Join(", ", viewpoint.GetOrigin()));
+Console.WriteLine(string.Join(", ", viewpoint.GetSightDirection()));
+Console.WriteLine(string.Join(", ", viewpoint.GetUpDirection()));
+
+Console.WriteLine($"near {viewer3D.NearLimit}, far {viewer3D.FarLimit}");
+Console.WriteLine($"light {viewer3D.LightingIntensity}");
+Console.WriteLine($"rendering {viewer3D.RenderingMode}");
+Console.WriteLine($"{viewer3D.LightSources.Count} light sources");
+
+// Move the camera. This changes the view only.
+viewer3D.Translate(new[] { 10.0, 0.0, 0.0 });
+viewer3D.Rotate(new[] { 0.0, 0.0, 1.0 }, 45.0);
+```
+
+The sample program runs the same tour:
+
+```powershell
+CadBridge.ConsoleSample.exe --demo-viewing
+```
+
+## Example 7 — The measurement tool
 
 ```powershell
 CadBridge.ConsoleSample.exe --benchmark --profile
@@ -238,7 +303,7 @@ COM call profile
     Revision                :     1454 calls |    1199.86 ms |    0.275 ms avg |   7.32 %
 ```
 
-## Example 6 — Handling errors
+## Example 8 — Handling errors
 
 ```csharp
 try
@@ -261,7 +326,7 @@ There is no active CATIA document.
 That is a readable message that replaces the `ArgumentNullException` the raw
 behaviour produced.
 
-## Example 7 — Coming back to a dead object
+## Example 9 — Coming back to a dead object
 
 ```csharp
 using (var catia = CatiaApplication.Connect())

@@ -4,8 +4,8 @@ The library has two test projects with different jobs.
 
 | Project | Needs CATIA | Count | Purpose |
 |---|---|---|---|
-| `tests/CadBridge.Catia.UnitTests` | No | 36 | Lifetime rules, error contract, tree summary, grouping rule |
-| `tests/CadBridge.Catia.IntegrationTests` | Yes | 15 | Real behaviour against a live session |
+| `tests/CadBridge.Catia.UnitTests` | No | 52 | Lifetime rules, error contract, tree summary, grouping rule, viewing and topology marshalling |
+| `tests/CadBridge.Catia.IntegrationTests` | Yes | 37 | Real behaviour against a live session |
 
 ## Unit tests
 
@@ -53,6 +53,8 @@ observable behaviour without touching the user's session.
 | Tree summary | Node, leaf, branch and depth counts; the root is counted; the signature is stable and changes with order, name, part number or revision |
 | BOM grouping | Repeated references collapse into one line with a usage count; different revisions stay apart; the same instance name with different references stays apart; the root is not a line item; an unresolved reference keeps its own line |
 | Reference tracking | The counters report every tracked reference, the collected ones and the compactions |
+| Viewing | The viewpoint coordinates keep their three values; the camera moves and rotates with the given vector and angle; the six enumerations round-trip; the light source collection adds and removes |
+| Topology | A boundary is read by its label, recognised as a face and as a planar face, and its origin and axes keep their three values |
 
 ## Integration tests
 
@@ -98,6 +100,11 @@ explicit failure is used instead of a silent pass.
 | `Components_CanBeAddedAndRemoved` | Components can be added and removed |
 | `RepeatedReferences_AreCountedAsUsageAndAsOneReference` | Two instances of one reference produce one line with a usage count of 2 |
 | `Catia_KeepsPartNumbersUniqueInADocument` | CATIA uniquifies part numbers and ignores a duplicate write |
+| `Viewer3D_ReadsTheViewpointOfTheActiveViewer` | The origin, the sight and the up direction keep their three values; the limits and the modes are readable |
+| `Viewer3D_WritesTheViewpointBackUnchanged` | The viewpoint setters round-trip |
+| `Viewer3D_MovesAndRotatesTheCamera` | Translate and Rotate reach the viewer; the scene is framed again afterwards |
+| `Document_ExposesItsCameras` | The camera collection of the document is readable and a camera can be created |
+| `Shapes_ReturnTheirBoundariesByLabel` | The faces, edges and vertices of a shape are reachable by their label |
 
 ### Isolation
 

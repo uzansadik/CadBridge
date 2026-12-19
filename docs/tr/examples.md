@@ -206,7 +206,71 @@ foreach (var element in selection)
 
 Seçim boşsa çıktı bu. `Selection.Clear()` seçimi temizler.
 
-## Örnek 5 — Ölçüm aracı
+## Örnek 5 — Bir şeklin topolojisi
+
+CATIA bir şeklin yüz, kenar ve köşelerini etiketleriyle adresler.
+`GetBoundary` bunlardan birini döndürür.
+
+```csharp
+var part = document.AsPartDocument().Part;
+
+var shapes = part.Bodies.Item(1).Shapes;
+
+var boundary = shapes.GetBoundary("Face1");
+
+Console.WriteLine(boundary.DisplayName);
+
+var planar = boundary.AsFace()?.AsPlanarFace();
+
+if (planar is not null)
+{
+    Console.WriteLine(string.Join(", ", planar.GetOrigin()));
+    Console.WriteLine(string.Join(", ", planar.GetFirstAxis()));
+    Console.WriteLine(string.Join(", ", planar.GetSecondAxis()));
+}
+
+var edge = shapes.GetBoundary("Edge1").AsEdge()?.AsRectilinearEdge();
+
+if (edge is not null)
+{
+    Console.WriteLine(string.Join(", ", edge.GetOrigin()));
+    Console.WriteLine(string.Join(", ", edge.GetDirection()));
+}
+```
+
+`AsFace()`, `AsEdge()` ve `AsVertex()` sınır başka bir türdeyse `null`
+döndürür. Yukarıdaki null denetimleri olağan durumdur, istisna değil.
+
+## Örnek 6 — Üç boyutlu görüntüleyici
+
+```csharp
+var viewer = catia.ActiveWindow.ActiveViewer;
+
+var viewer3D = viewer.AsViewer3D();
+
+var viewpoint = viewer3D.Viewpoint3D;
+
+Console.WriteLine(string.Join(", ", viewpoint.GetOrigin()));
+Console.WriteLine(string.Join(", ", viewpoint.GetSightDirection()));
+Console.WriteLine(string.Join(", ", viewpoint.GetUpDirection()));
+
+Console.WriteLine($"near {viewer3D.NearLimit}, far {viewer3D.FarLimit}");
+Console.WriteLine($"light {viewer3D.LightingIntensity}");
+Console.WriteLine($"rendering {viewer3D.RenderingMode}");
+Console.WriteLine($"{viewer3D.LightSources.Count} light sources");
+
+// Kamerayı taşı. Bu yalnızca görünümü değiştirir.
+viewer3D.Translate(new[] { 10.0, 0.0, 0.0 });
+viewer3D.Rotate(new[] { 0.0, 0.0, 1.0 }, 45.0);
+```
+
+Örnek program aynı turu çalıştırır:
+
+```powershell
+CadBridge.ConsoleSample.exe --demo-viewing
+```
+
+## Örnek 7 — Ölçüm aracı
 
 ```powershell
 CadBridge.ConsoleSample.exe --benchmark --profile
@@ -236,7 +300,7 @@ COM call profile
     Revision                :     1454 calls |    1199.86 ms |    0.275 ms avg |   7.32 %
 ```
 
-## Örnek 6 — Hata yakalama
+## Örnek 8 — Hata yakalama
 
 ```csharp
 try
@@ -258,7 +322,7 @@ There is no active CATIA document.
 
 Bu, `ArgumentNullException` yerine verilen açıklayıcı mesajdır.
 
-## Örnek 7 — Ölü bir nesneyle başa çıkmak
+## Örnek 9 — Ölü bir nesneyle başa çıkmak
 
 ```csharp
 using (var catia = CatiaApplication.Connect())

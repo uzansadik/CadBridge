@@ -63,6 +63,36 @@ Kind: TKIND_DISPATCH
 Aynı tip kitaplığı, `IComAnyObject` sözleşmesindeki `Name` alanının da
 yazılabilir olduğunu doğruladı (0x60040002 hem `get` hem `put`).
 
+### Tam IDL dökümleri
+
+Sonradan yazılan modüller için tip kitaplığının tamamı OleView ile IDL
+olarak döküldü ve oradan okundu. Dökümler UTF-16 kodlanmış, aranmadan
+önce dönüştürülmeleri gerekiyor.
+
+```powershell
+Get-ChildItem *.IDL | ForEach-Object {
+    $text = [System.IO.File]::ReadAllText(
+        $_.FullName,
+        [System.Text.Encoding]::Unicode)
+
+    [System.IO.File]::WriteAllText(
+        [System.IO.Path]::ChangeExtension($_.Name, "utf8.idl"),
+        $text,
+        (New-Object System.Text.UTF8Encoding($false)))
+}
+```
+
+IDL, okuyucunun gösteremediği üç şey için kaynaktır:
+
+- arayüzün **türü**: `dual`, `odl` ya da `oleautomation`
+- parametrenin **yönü**: `[in]`, `[out]` ya da `[in, out]`
+- parametrenin **tipi**: `VARIANT_BOOL` ve `SAFEARRAY(VARIANT)` dahil
+
+Bu ayrım bir sözleşmeyi zaten düzeltti. `PartServices` IDL'de `odl, dual,
+oleautomation` olarak tanımlı, yani IDispatch üzerinden çağrılabilir.
+Sözleşme eski tip vtable arayüzü olarak yazılmıştı; bu, IDispatch'in dört
+yuvasını atlayıp her çağrıyı o kadar kaydırıyordu.
+
 ## Sözleşmeler
 
 | Sözleşme | IID | Kapsam |
@@ -75,6 +105,24 @@ yazılabilir olduğunu doğruladı (0x60040002 hem `get` hem `put`).
 | `IComProductDocument` | C9090BFC-5B42-11D1-A124-080009DCA4AE | `Product` |
 | `IComProduct` | 180C7AA4-5B43-11D1-A124-080009DCA4AE | `Products`, `PartNumber`, `Revision`, `ReferenceProduct`, `Update` |
 | `IComProducts` | 01B73398-5B43-11D1-A124-080009DCA4AE | `AddComponent`, `AddNewProduct`, `Remove`, `Item` |
+
+Sonradan yazılan modüller de aynı kuralları izliyor. Sözleşmeleri ve
+IDL'den okunan üyeleri:
+
+| Sözleşme | IID | Kapsam |
+|---|---|---|
+| `IComPart` | D402D912-39A4-11D1-A26C-0000F87546FD | `Bodies`, `HybridBodies`, `GeometricElements`, `AxisSystems`, `OriginElements`, `Parameters`, `Relations`, `Constraints`, `Density`, `ShapeFactory`, `FindObjectByName`, `CreateReferenceFromGeometry` |
+| `IComShapes` | 4865577D-3FF7-11D1-A26C-0000F87546FD | `Item`, `GetBoundary` |
+| `IComSketches` | 680371C6-3B2B-11D1-A26C-0000F87546FD | `Item`, `GetBoundary` |
+| `IComBoundary` | 58B6ADE0-1BAE-11D6-8060-0010B5D44AB2 | `Face`, `Edge` ve `Vertex` tiplerinin tabanı |
+| `IComPlanarFace` | 1B7551D0-1BE1-11D6-8060-0010B5D44AB2 | `GetOrigin`, `GetFirstAxis`, `GetSecondAxis` |
+| `IComCylindricalFace` | 29A45170-31F0-11D6-8066-0010B5D44AB2 | `GetOrigin`, `GetDirection` |
+| `IComRectilinearEdge` | 339F6470-31F1-11D6-8066-0010B5D44AB2 | `GetOrigin`, `GetDirection` |
+| `IComViewer` | 80BA5F08-1DAB-0000-0280-030BA6000000 | `FullScreen`, `Width`, `Height`, `Update`, `Reframe`, `ZoomIn`, `ZoomOut`, `CaptureToFile`, `NewCamera`, `Activate` |
+| `IComViewer3D` | 7F8C8382-D814-0000-0280-030BA6000000 | `Viewpoint3D`, `Translate`, `Rotate`, `LightSources`, `LightingIntensity`, `LightingMode`, `NavigationStyle`, `RenderingMode`, `NearLimit`, `FarLimit`, `ClippingMode`, `Foggy`, `Ground` |
+| `IComViewpoint3D` | 809B55CA-39CC-0000-0280-030BA6000000 | `GetOrigin`, `FocusDistance`, `GetSightDirection`, `GetUpDirection`, `ProjectionMode`, `Zoom`, `FieldOfView` |
+| `IComCamera` | 80BA687F-12CE-0000-0280-030BA6000000 | `Type` |
+| `IComPartServices` | 116B88F3-C75A-4DEB-88E8-3E3B8FDFA215 | `GetSubElements`, `GetNearSubElements` |
 
 Örnek DISPID'ler:
 

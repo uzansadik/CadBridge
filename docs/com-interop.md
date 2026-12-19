@@ -64,6 +64,37 @@ Kind: TKIND_DISPATCH
 The same reader confirmed that `Name` in the `IComAnyObject` contract is
 writable (0x60040002 carries both a `get` and a `put`).
 
+### The full IDL dumps
+
+For the modules that were built later, the whole type library was exported
+as IDL with OleView and read from there. The dumps are UTF-16 encoded and
+have to be converted before they can be searched.
+
+```powershell
+Get-ChildItem *.IDL | ForEach-Object {
+    $text = [System.IO.File]::ReadAllText(
+        $_.FullName,
+        [System.Text.Encoding]::Unicode)
+
+    [System.IO.File]::WriteAllText(
+        [System.IO.Path]::ChangeExtension($_.Name, "utf8.idl"),
+        $text,
+        (New-Object System.Text.UTF8Encoding($false)))
+}
+```
+
+The IDL is the authority for three things the reader cannot show:
+
+- the **kind** of an interface, whether it is `dual`, `odl` or `oleautomation`
+- the **direction** of a parameter, `[in]`, `[out]` or `[in, out]`
+- the **type** of a parameter, `VARIANT_BOOL` and `SAFEARRAY(VARIANT)` among
+  them
+
+That distinction already corrected one contract. `PartServices` is declared
+as `odl, dual, oleautomation`, so it is callable through IDispatch. The
+contract had been written as an old style vtable interface, which skipped
+the four slots of IDispatch and shifted every call by that amount.
+
 ## The contracts
 
 | Contract | IID | Scope |
@@ -76,6 +107,24 @@ writable (0x60040002 carries both a `get` and a `put`).
 | `IComProductDocument` | C9090BFC-5B42-11D1-A124-080009DCA4AE | `Product` |
 | `IComProduct` | 180C7AA4-5B43-11D1-A124-080009DCA4AE | `Products`, `PartNumber`, `Revision`, `ReferenceProduct`, `Update` |
 | `IComProducts` | 01B73398-5B43-11D1-A124-080009DCA4AE | `AddComponent`, `AddNewProduct`, `Remove`, `Item` |
+
+The later modules follow the same rules. Their contracts and the members
+that were read from the IDL:
+
+| Contract | IID | Scope |
+|---|---|---|
+| `IComPart` | D402D912-39A4-11D1-A26C-0000F87546FD | `Bodies`, `HybridBodies`, `GeometricElements`, `AxisSystems`, `OriginElements`, `Parameters`, `Relations`, `Constraints`, `Density`, `ShapeFactory`, `FindObjectByName`, `CreateReferenceFromGeometry` |
+| `IComShapes` | 4865577D-3FF7-11D1-A26C-0000F87546FD | `Item`, `GetBoundary` |
+| `IComSketches` | 680371C6-3B2B-11D1-A26C-0000F87546FD | `Item`, `GetBoundary` |
+| `IComBoundary` | 58B6ADE0-1BAE-11D6-8060-0010B5D44AB2 | The base of `Face`, `Edge` and `Vertex` |
+| `IComPlanarFace` | 1B7551D0-1BE1-11D6-8060-0010B5D44AB2 | `GetOrigin`, `GetFirstAxis`, `GetSecondAxis` |
+| `IComCylindricalFace` | 29A45170-31F0-11D6-8066-0010B5D44AB2 | `GetOrigin`, `GetDirection` |
+| `IComRectilinearEdge` | 339F6470-31F1-11D6-8066-0010B5D44AB2 | `GetOrigin`, `GetDirection` |
+| `IComViewer` | 80BA5F08-1DAB-0000-0280-030BA6000000 | `FullScreen`, `Width`, `Height`, `Update`, `Reframe`, `ZoomIn`, `ZoomOut`, `CaptureToFile`, `NewCamera`, `Activate` |
+| `IComViewer3D` | 7F8C8382-D814-0000-0280-030BA6000000 | `Viewpoint3D`, `Translate`, `Rotate`, `LightSources`, `LightingIntensity`, `LightingMode`, `NavigationStyle`, `RenderingMode`, `NearLimit`, `FarLimit`, `ClippingMode`, `Foggy`, `Ground` |
+| `IComViewpoint3D` | 809B55CA-39CC-0000-0280-030BA6000000 | `GetOrigin`, `FocusDistance`, `GetSightDirection`, `GetUpDirection`, `ProjectionMode`, `Zoom`, `FieldOfView` |
+| `IComCamera` | 80BA687F-12CE-0000-0280-030BA6000000 | `Type` |
+| `IComPartServices` | 116B88F3-C75A-4DEB-88E8-3E3B8FDFA215 | `GetSubElements`, `GetNearSubElements` |
 
 Selected DISPIDs:
 

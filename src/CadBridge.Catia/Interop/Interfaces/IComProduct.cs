@@ -75,16 +75,16 @@ internal interface IComProduct
     }
 
     [DispId(0x6005001A)]
-    object Move
+    IComMove Move
     {
-        [return: MarshalAs(UnmanagedType.IDispatch)]
+        [return: MarshalAs(UnmanagedType.Interface)]
         get;
     }
 
     [DispId(0x6005001B)]
-    object Position
+    IComPosition Position
     {
-        [return: MarshalAs(UnmanagedType.IDispatch)]
+        [return: MarshalAs(UnmanagedType.Interface)]
         get;
     }
 

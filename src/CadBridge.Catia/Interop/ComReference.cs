@@ -1,6 +1,6 @@
 namespace CadBridge.Catia.Interop;
 
-internal sealed class ComReference : IComReference
+internal sealed class ComReference : ITrackedReference
 {
     private readonly ComSession _session;
 
@@ -35,7 +35,7 @@ internal sealed class ComReference : IComReference
         }
     }
 
-    void IComReference.Clear()
+    void ITrackedReference.Clear()
     {
         _value = null;
     }

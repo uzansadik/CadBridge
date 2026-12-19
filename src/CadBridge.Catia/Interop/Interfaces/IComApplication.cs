@@ -21,6 +21,20 @@ internal interface IComApplication
         get;
     }
 
+    [DispId(0x60050002)]
+    IComWindows Windows
+    {
+        [return: MarshalAs(UnmanagedType.Interface)]
+        get;
+    }
+
+    [DispId(0x60050003)]
+    IComWindow ActiveWindow
+    {
+        [return: MarshalAs(UnmanagedType.Interface)]
+        get;
+    }
+
     [DispId(0x60050009)]
     string FullName
     {

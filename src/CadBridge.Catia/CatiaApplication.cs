@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using CadBridge.Catia.Documents;
 using CadBridge.Catia.Exceptions;
+using CadBridge.Catia.Viewing;
 using CadBridge.Catia.Interop;
 using CadBridge.Catia.Interop.Interfaces;
 
@@ -80,6 +81,27 @@ public sealed class CatiaApplication : IDisposable
                     ? "Could not start CATIA."
                     : "Could not connect to CATIA.",
                 ex);
+        }
+    }
+
+    /// <summary>
+    /// Gets the collection of CATIA windows.
+    /// </summary>
+    public WindowCollection Windows =>
+        new WindowCollection(_session, Com.Windows);
+
+    /// <summary>
+    /// Gets the active CATIA window.
+    /// </summary>
+    public Window? ActiveWindow
+    {
+        get
+        {
+            var window = Com.ActiveWindow;
+
+            return window is null
+                ? null
+                : new Window(_session, window);
         }
     }
 

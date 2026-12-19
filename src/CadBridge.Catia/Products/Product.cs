@@ -86,6 +86,36 @@ public sealed class Product : CatiaObject
         new ProductCollection(Session, Com.Products);
 
     /// <summary>
+    /// Gets the move of the product.
+    /// </summary>
+    public Parts.Move? Move
+    {
+        get
+        {
+            var move = Com.Move;
+
+            return move is null
+                ? null
+                : new Parts.Move(Session, move);
+        }
+    }
+
+    /// <summary>
+    /// Gets the position of the product.
+    /// </summary>
+    public Parts.Position? Position
+    {
+        get
+        {
+            var position = Com.Position;
+
+            return position is null
+                ? null
+                : new Parts.Position(Session, position);
+        }
+    }
+
+    /// <summary>
     /// Updates the product.
     /// </summary>
     public void Update()

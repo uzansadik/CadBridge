@@ -4,7 +4,7 @@ internal sealed class ComSession : IDisposable
 {
     private readonly Thread _ownerThread;
 
-    private readonly List<WeakReference<IComReference>>
+    private readonly List<WeakReference<ITrackedReference>>
         _references = new();
 
     private int _compactAt = 256;
@@ -54,7 +54,7 @@ internal sealed class ComSession : IDisposable
             name);
 
         _references.Add(
-            new WeakReference<IComReference>(reference));
+            new WeakReference<ITrackedReference>(reference));
 
         _totalTrackedCount++;
 

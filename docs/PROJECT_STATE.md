@@ -287,6 +287,41 @@ Depo 19 Aralık 2026'da `https://github.com/uzansadik/CadBridge` adresine public
 
 Sonuç: projede "boş şablon" görünen entegrasyon testleri aslında hiç çalışmıyordu. Şimdi gerçek testler var ve çalışıyor. `obj/` dizini `.gitignore` ile dışarıda bırakıldığı için bu durum depoya taşınmaz, ancak yeni bir makinede ilk kurulumda `dotnet restore` çalıştırılmalıdır.
 
+## Konum, görüntüleme ve ekran görüntüsü modülü
+
+19 Aralık 2026'da canlı CATIA V5 B32 oturumuna karşı doğrulandı.
+
+| Arayüz | IID | Kitaplık |
+|---|---|---|
+| `Position` | 50884DF4-9405-11D1-A5E2-00A0C95AF74C | InfTypeLib |
+| `Move` | 8DB9CA92-9403-11D1-A5E2-00A0C95AF74C | InfTypeLib |
+| `Viewer` | 80BA5F08-1DAB-0000-0280-030BA6000000 | InfTypeLib |
+| `Viewer3D` | 7F8C8382-D814-0000-0280-030BA6000000 | InfTypeLib |
+| `Viewers` | 80BA53E7-7FCB-0000-0280-030BA6000000 | InfTypeLib |
+| `Window` | 7FBD9AB0-6840-0000-0280-030BA6000000 | InfTypeLib |
+| `Windows` | 7FBD96B9-3FA0-0000-0280-030BA6000000 | InfTypeLib |
+| `Reference` | 81799037-B0F2-0000-0280-030D3B000000 | InfTypeLib |
+
+### Ölçülen sonuçlar
+
+| Gösterge | Değer |
+|---|---|
+| Dönüşüm matrisi | 12 değer: 1,0,0, 0,1,0, 0,0,1, 0,0,0 (birim matrisi) |
+| Move | Mevcut |
+| Pencereler | 2, her birinde 1 viewer |
+| Ekran görüntüsü | BMP olarak 3 040 650 bayt |
+| `CatCaptureFormat` | CGM, EMF, TIFF, gri TIFF, BMP, JPEG, PDF, SVG |
+
+Dönüşüm matrisinin 12 değer olması tahminle değil, gerçek sunucuda okunarak doğrulandı.
+
+### Enum değerleri de okuyucudan geliyor
+
+`CatCaptureFormat` gibi enum'ların değerleri `ITypeInfo` üzerinden okunabiliyor. Tip kitaplığı okuyucusuna enum desteği eklendi: değer, `VARIANT` birliğinin içinden alınıyor. Böylece hiçbir enum değeri tahmin edilmiyor.
+
+### Yazma yolları testte çağrılmadı
+
+`Position.SetComponents` ve `Move.Apply` montajı taşıyacağı için canlı oturumda çağrılmadı. `Viewer.CaptureToFile` yalnızca geçici bir klasöre yazdı ve dosya test sonunda silindi.
+
 ## Yaşam döngüsü testleri
 
 | Test | Sonuç |

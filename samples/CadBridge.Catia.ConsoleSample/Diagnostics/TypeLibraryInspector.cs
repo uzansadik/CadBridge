@@ -64,8 +64,65 @@ internal static class TypeLibraryInspector
         }
     }
 
-    private static void DumpMembers(ITypeInfo typeInfo)
+    private static void DumpEnum(ITypeInfo typeInfo, int variableCount)
     {
+        for (int index = 0; index < variableCount; index++)
+        {
+            typeInfo.GetVarDesc(index, out IntPtr pointer);
+
+            try
+            {
+                var varDesc = Marshal.PtrToStructure<VARDESC>(pointer);
+
+                var names = new string[1];
+
+                typeInfo.GetNames(
+                    varDesc.memid,
+                    names,
+                    names.Length,
+                    out _);
+
+                int value = ReadEnumValue(varDesc);
+
+                Console.WriteLine(
+                    $"  {names[0]} = {value}");
+            }
+            finally
+            {
+                typeInfo.ReleaseVarDesc(pointer);
+            }
+        }
+    }
+
+    private static int ReadEnumValue(VARDESC varDesc)
+    {
+        if (varDesc.desc.lpvarValue == IntPtr.Zero)
+        {
+            return 0;
+        }
+
+        var variant = Marshal.PtrToStructure<Variant>(
+            varDesc.desc.lpvarValue);
+
+        return variant.lVal;
+    }
+
+    /// <summary>
+    /// The parts of a VARIANT that an enum value needs.
+    /// The value sits in the union, which starts at offset eight
+    /// on a 64 bit process.
+    /// </summary>
+    [StructLayout(LayoutKind.Explicit)]
+    private struct Variant
+    {
+        [FieldOffset(0)]
+        public short vt;
+
+        [FieldOffset(8)]
+        public int lVal;
+    }
+
+    private static void DumpMembers(ITypeInfo typeInfo)    {
         typeInfo.GetTypeAttr(out IntPtr typeAttrPointer);
 
         var typeAttr = Marshal.PtrToStructure<TYPEATTR>(
@@ -74,6 +131,15 @@ internal static class TypeLibraryInspector
         Console.WriteLine($"Kind: {typeAttr.typekind}");
 
         Console.WriteLine($"IID: {typeAttr.guid}");
+
+        if (typeAttr.typekind == TYPEKIND.TKIND_ENUM)
+        {
+            DumpEnum(typeInfo, typeAttr.cVars);
+
+            typeInfo.ReleaseTypeAttr(typeAttrPointer);
+
+            return;
+        }
 
         int functionCount = typeAttr.cFuncs;
 

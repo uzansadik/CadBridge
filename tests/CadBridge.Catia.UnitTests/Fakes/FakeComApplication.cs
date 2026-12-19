@@ -19,6 +19,10 @@ internal sealed class FakeComApplication : IComApplication
 
     public IComDocument ActiveDocument => _activeDocument!;
 
+    public IComWindows Windows => null!;
+
+    public IComWindow ActiveWindow => null!;
+
     public string FullName => @"C:\Fake\CNEXT.exe";
 
     public string Path => @"C:\Fake";

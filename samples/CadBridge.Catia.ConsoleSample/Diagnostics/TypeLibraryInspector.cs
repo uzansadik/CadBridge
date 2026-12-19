@@ -73,6 +73,8 @@ internal static class TypeLibraryInspector
 
         Console.WriteLine($"Kind: {typeAttr.typekind}");
 
+        Console.WriteLine($"IID: {typeAttr.guid}");
+
         int functionCount = typeAttr.cFuncs;
 
         typeInfo.ReleaseTypeAttr(typeAttrPointer);

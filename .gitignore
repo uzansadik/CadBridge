@@ -17,3 +17,6 @@ artifacts/packages/
 # OS
 Thumbs.db
 .DS_Store
+
+# Local type library dumps, not part of the repository.
+oleview/

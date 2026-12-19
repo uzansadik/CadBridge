@@ -183,4 +183,26 @@ public class Document: CatiaObject
             document,
             product);
     }
+
+    /// <summary>
+    /// Converts this document to a part document.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// The document is not a part document.
+    /// </exception>
+    public PartDocument AsPartDocument()
+    {
+        var document = Com;
+
+        if (document is not IComPartDocument part)
+        {
+            throw new InvalidOperationException(
+                "The document is not a part document.");
+        }
+
+        return new PartDocument(
+            Session,
+            document,
+            part);
+    }
 }

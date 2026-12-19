@@ -12,7 +12,49 @@ En önemli bulgu: `GetTree` süresinin **%99,97'si COM çağrılarının içinde
 
 Bellek tarafında her `GetTree` tam olarak **8722 referans** izlemeye alır. Senaryo A'da oturumun referans listesi tur başına 8722 ile büyür, 61060'a kadar çıkar ve sıkıştırma ile temizlenir. Senaryo B'de her tur yeni oturum açıldığı için birikim olmuyor, sayaç sabit 8728'de kalır.
 
-Sıradaki iş, 4. adım: yeni COM modülleri.
+Sıradaki iş, 4. adımın kalanı: parça modülünü tamamlamak ve geometri modülü.
+
+## Parça modülü
+
+4. adımın ilk maddesi kapandı. `MecModTypeLib.tlb` içindeki dört arayüzün IID
+ve DISPID'leri **kendi tip kitaplığı okuyucumuzla** okundu; hiçbiri tahmin
+edilmedi.
+
+| Arayüz | IID | Kullanılan üyeler |
+|---|---|---|
+| `PartDocument` | 818C8B33-806B-0000-0280-030D3B000000 | `Part` 0x60060000, `Product` 0x60060001 |
+| `Part` | D402D912-39A4-11D1-A26C-0000F87546FD | `Bodies` 0x60050004, `MainBody` 0x60050000, `Update` 0x60050017 |
+| `Bodies` | EB50B19A-3B2D-11D1-A26C-0000F87546FD | `Count` 0x60040004, `Item` 0x60050001, `Add` 0x60050000 |
+| `Body` | F5303B8F-39AD-11D1-A26C-0000F87546FD | `Name` 0x60040002 |
+
+SDK'ya eklenenler: `Document.AsPartDocument()`, `PartDocument.Part`,
+`PartDocument.Product`, `Part.Bodies`, `Part.MainBody`, `Part.Update`,
+`BodyCollection.Item(int)`, `BodyCollection.Add()` ve `Body`.
+
+### Önemli gözlem: bir parça belgesinin hem Part'i hem Product'i vardır
+
+`PartDocument` arayüzünde `Part` 0x60060000'da, `Product` ise 0x60060001'de
+bulunur. `ProductDocument` arayüzünde ise `Product` 0x60050000... hayır,
+0x60060000'dadır. Yani iki arayüz aynı DISPID'yi farklı şeye bağlıyor ve
+ikisi de `Document`'ten türediği için **kardeş** olmalıdır. `PartDocument`
+`ProductDocument`'dan türetilseydi yanlış üyeye erişilirdi.
+
+`Part` arayüzünde `PartNumber` yoktur; parça numarası parça belgesinin
+`Product` üzerinden okunur.
+
+### Doğrulama
+
+`CatiaPartModuleTests` içinde 3 test var, 19 Aralık 2026'da canlı CATIA V5
+B32 oturumuna karşı 3/3 geçti:
+
+| Test | Sonuç |
+|---|---|
+| Açık bir CATPart'ta gövde listeleme | Gövde sayısı okundu ve gövdelerin adları listelendi |
+| Parça belgesinin Product'i | Ad ve parça numarası okundu |
+| Bir montajda `AsPartDocument()` | `InvalidOperationException` ile reddedildi |
+
+`Bodies.Item` için VARIANT indeks kullanımı tahminle değil, gerçek sunucuda
+doğrulandı.
 
 ## Yayınlanabilir belge seti
 

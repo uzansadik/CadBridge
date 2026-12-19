@@ -116,6 +116,21 @@ public sealed class Product : CatiaObject
     }
 
     /// <summary>
+    /// Gets the physical analysis of the product.
+    /// </summary>
+    public Parts.Analyze? Analyze
+    {
+        get
+        {
+            var analyze = Com.Analyze;
+
+            return analyze is null
+                ? null
+                : new Parts.Analyze(Session, analyze);
+        }
+    }
+
+    /// <summary>
     /// Updates the product.
     /// </summary>
     public void Update()

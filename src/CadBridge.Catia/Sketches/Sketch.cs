@@ -18,6 +18,8 @@ public sealed class Sketch : CatiaObject
 
     private IComSketch Com => View<IComSketch>();
 
+    internal IComSketch ComObject => Com;
+
     /// <summary>
     /// Gets the geometric elements of the sketch.
     /// </summary>

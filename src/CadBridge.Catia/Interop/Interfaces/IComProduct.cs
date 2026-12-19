@@ -89,9 +89,9 @@ internal interface IComProduct
     }
 
     [DispId(0x6005001C)]
-    object Analyze
+    IComAnalyze Analyze
     {
-        [return: MarshalAs(UnmanagedType.IDispatch)]
+        [return: MarshalAs(UnmanagedType.Interface)]
         get;
     }
 

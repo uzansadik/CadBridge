@@ -31,6 +31,13 @@ internal interface IComPart
         get;
     }
 
+    [DispId(0x60050006)]
+    object ShapeFactory
+    {
+        [return: MarshalAs(UnmanagedType.IDispatch)]
+        get;
+    }
+
     [DispId(0x6005000A)]
     IComGeometricElements GeometricElements
     {

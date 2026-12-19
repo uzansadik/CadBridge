@@ -117,6 +117,21 @@ public sealed class Part : CatiaObject
     }
 
     /// <summary>
+    /// Gets the factory that creates the PartDesign features.
+    /// </summary>
+    public ShapeFactory? ShapeFactory
+    {
+        get
+        {
+            var factory = Com.ShapeFactory;
+
+            return factory is IComShapeFactory typed
+                ? new ShapeFactory(Session, typed)
+                : null;
+        }
+    }
+
+    /// <summary>
     /// Updates the part.
     /// </summary>
     public void Update()

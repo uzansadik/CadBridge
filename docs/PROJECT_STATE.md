@@ -322,6 +322,35 @@ Dönüşüm matrisinin 12 değer olması tahminle değil, gerçek sunucuda okuna
 
 `Position.SetComponents` ve `Move.Apply` montajı taşıyacağı için canlı oturumda çağrılmadı. `Viewer.CaptureToFile` yalnızca geçici bir klasöre yazdı ve dosya test sonunda silindi.
 
+## Analiz ve ölçüm modülü
+
+`Product.Analyze` (PSTypeLib) ve `Part.ShapeFactory` (MecMod) eklendi.
+
+| Arayüz | IID | Kitaplık |
+|---|---|---|
+| `Analyze` | 1AAB6ED4-BA82-11D1-A5E7-00A0C95AF74C | PSTypeLib |
+| `ShapeFactory` | 81463C0E-BBCA-0000-0280-030BA6000000 | PartTypeLib |
+
+### Canlı CATIA B32'de ölçülen değerler
+
+| Ölçüm | Değer |
+|---|---|
+| Kütle | 769,78 |
+| Hacim | 769 782 692 |
+| Islak alan | 120 272 183 |
+| Ağırlık merkezi | 3 değer: 3587,60 / 0,90 / 2199,34 |
+| Atalet matrisi | **9 değer** (3×3) |
+
+Atalet dizisi dokuz değerlik. Üç değer denendiğinde CATIA "The method GetInertia failed" ile reddediyor; boyut SAFEARRAY için belirleyici. Bu, "SAFEARRAY sınırı" maddesinin ikinci örneği: ilki `GetOrigin` ve `GetVectors`, bu da `GetInertia`.
+
+Ölçüler ürünün birim sistemini kullanıyor. Kütüphanede ayrı bir birim dönüşümü yok.
+
+### ShapeFactory kapsamı bilinçli olarak dar
+
+CATIA'nın shape factory'si **88 üye** taşıyor ve her biri kendi tipini döndürüyor (Pad, Pocket, Hole, Revolution, Loft, Fillet, Shell...). Tamamını sarmalamak 88 ayrı sözleşme demek. Bu yüzden dört oluşturma yolu eklendi — sketch'ten ve referanstan Pad ile Pocket — ve sonuç `PartDesignFeature` olarak döndürülüyor, çünkü her özellik tipinin kendi sözleşmesi gerekir.
+
+`ShapeFactory` **MecMod'un `Part` arayüzünde** (0x60050006), PSTypeLib'in `Product` arayüzünde değil. Bu ayrım ilk denemede `DISP_E_MEMBERNOTFOUND` verdi ve düzeltildi.
+
 ## Yaşam döngüsü testleri
 
 | Test | Sonuç |

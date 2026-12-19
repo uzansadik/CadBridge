@@ -12,7 +12,37 @@ En önemli bulgu: `GetTree` süresinin **%99,97'si COM çağrılarının içinde
 
 Bellek tarafında her `GetTree` tam olarak **8722 referans** izlemeye alır. Senaryo A'da oturumun referans listesi tur başına 8722 ile büyür, 61060'a kadar çıkar ve sıkıştırma ile temizlenir. Senaryo B'de her tur yeni oturum açıldığı için birikim olmuyor, sayaç sabit 8728'de kalır.
 
-Sıradaki iş, 3. adım: Document ve Product API kapsamı.
+Sıradaki iş, 3. adımın ikinci maddesi: BSTR setter'ları ve Product metadata davranışı.
+
+## Belge yaşam döngüsü testleri
+
+19 Aralık 2026'da canlı CATIA V5 B32 oturumuna karşı 2/2 geçti.
+
+| İşlem | Sonuç |
+|---|---|
+| `Documents.Add("Product")` | Yeni ürün oluştu |
+| `SaveAs` | Dosya oluştu |
+| `Documents.Open` | Ad ve tam yol doğru, belge yeniden açılabiliyor |
+| `Documents.Read` | Okuma yolu çalışıyor |
+| `Documents.NewFrom` | Türetilmiş belge oluştu |
+| `SaveAs` (türetilmiş) | İkinci dosya oluştu |
+| `ExportData` | **"stp" formatı kabul edildi**, 2066 baytlık STEP dosyası üretildi |
+| `Close` | Belgeler kapandı |
+| Belge sayısı | 249'dan 249'a döndü, hiçbir belge kalmadı |
+
+### Önemli bulgu: STEP format dizesi
+
+**CATIA V5 B32 `ExportData` için `"stp"` formatını kabul ediyor, `"STEP"` formatını reddediyor.** Reddedilen çağrı CATIA'dan "The method ExportData failed" olarak geliyor. Format dizesi dosya uzantısından bağımsız, uzantı `.step` olsa bile "stp" kullanılmalı.
+
+İlk denemede hatanın "boş üründe geometri yok"tan kaynaklandığı varsayılmıştı. Yanlıştı: test kendi oluşturduğu geometrisiz ürünü sorunsuz aktarabildi. Tek sebep format dizesiydi. Bu davranış `Document.ExportData` XML açıklamasına yazıldı.
+
+### Test izolasyonu
+
+Bütün dosyalar tek bir geçici dizinde (`%TEMP%\CadBridgeLifecycle-<guid>`) oluşturulur ve test sonunda silinir. Mevcut hiçbir dosyaya yazılmaz. Test ortasında başarısız olsa bile belgeler `finally` bloğunda kapatılır; ayrıca test başlarken önceki başarısız koşumların bıraktığı belgeler kapatılır. Kaynak dosya `CADBRIDGE_STEP_SOURCE` ortam değişkeniyle verilebilir.
+
+### Ortam notu
+
+Açık 250 belgenin tamamı diskte var olmayan tek bir klasörü gösteriyor. CATIA oturumu 18 Aralık'ta açıldığından beri hiç kapatılmamış ve gösterilen yol bayat. Bu yüzden dışa aktarım kaynağı oturumdaki belgelerden seçilemiyor.
 
 ## Dispatcher kararı
 

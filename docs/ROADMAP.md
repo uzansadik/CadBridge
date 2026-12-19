@@ -91,7 +91,8 @@ Tüketiciler için önerilen desen, README'de gösterilmiştir: işi kendi STA t
 
 ## 3. Document ve Product API kapsamı
 
-- [ ] Geçici kopyalarla Open, Add, Read, NewFrom, SaveAs, Close ve STEP export dene. Dosya oluşumunu ve yeniden açılabilirliğini kontrol et. Mevcut dosyaların üzerine yazma.
+- [x] Geçici kopyalarla Open, Add, Read, NewFrom, SaveAs, Close ve STEP export dene. Dosya oluşumunu ve yeniden açılabilirliğini kontrol et. Mevcut dosyaların üzerine yazma.
+ `CatiaDocumentLifecycleTests` içinde iki test var, 19 Aralık 2026'da canlı CATIA B32'ye karşı 2/2 geçti. `Add("Product")` → `SaveAs` → `Open` → `Read` → `NewFrom` → `SaveAs` → kopyayı yeniden açma zinciri çalışıyor, dosyalar oluşuyor ve yeniden açılabiliyor. Dışa aktarım da geçti: **CATIA V5 B32 `ExportData` için "stp" formatını kabul ediyor, "STEP" formatını reddediyor.** Format dizesi dosya uzantısından bağımsız. Test kendi oluşturduğu boş ürünü 2066 baytlık bir STEP dosyasına aktarabildi, yani geometri zorunlu değil. Test ortasında başarısız olsa bile belgeler kapatılıyor, açık belge sayısı 249'dan 249'a dönüyor. Mevcut hiçbir dosyaya yazılmadı, bütün dosyalar tek geçici dizinde oluşup silindi.
 - [ ] BSTR setter’ları, Product metadata ve referans/instance davranışını doğrula. Product ekleme, kaldırma ve değiştirme testlerini boş deneme montajında yap.
 - [ ] Arama ve BOM için tekrar eden referanslar, farklı revizyonlar, aynı isimli alt montajlar ve yüklenmemiş bileşenlerle testler hazırla. Kullanım adedi ile benzersiz referans sayısını ayır. Gruplama kuralını açıkça belgele.
 

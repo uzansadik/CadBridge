@@ -1,6 +1,7 @@
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using CadBridge.Catia.Documents;
+using Xunit.Abstractions;
 
 namespace CadBridge.Catia.IntegrationTests;
 
@@ -23,6 +24,13 @@ public class CatiaDocumentLifecycleTests
         "IGES",
         "STL",
     };
+
+    private readonly ITestOutputHelper _output;
+
+    public CatiaDocumentLifecycleTests(ITestOutputHelper output)
+    {
+        _output = output;
+    }
 
     [Fact]
     public void DocumentLifecycle_WorksOnTemporaryFiles()
@@ -121,6 +129,10 @@ public class CatiaDocumentLifecycleTests
                     Assert.Equal(
                         documentsBefore,
                         application.Documents.Count);
+
+                    _output.WriteLine(
+                        $"Open documents before: {documentsBefore}, " +
+                        $"after: {application.Documents.Count}");
                 }
                 finally
                 {
@@ -181,6 +193,12 @@ public class CatiaDocumentLifecycleTests
 
                         worked = TryExport(copied, export, failures);
 
+                        _output.WriteLine(
+                            "Temporary product: " +
+                            (worked is null
+                                ? "no format accepted"
+                                : $"format '{worked}'"));
+
                         if (worked is null)
                         {
                             string? external = FindExportableSource(
@@ -212,6 +230,17 @@ public class CatiaDocumentLifecycleTests
                                 {
                                     externalDocument.Close();
                                 }
+
+                                _output.WriteLine(
+                                    "External copy: " +
+                                    (worked is null
+                                        ? "no format accepted"
+                                        : $"format '{worked}'"));
+                            }
+                            else
+                            {
+                                _output.WriteLine(
+                                    "No external source was available.");
                             }
                         }
 
@@ -230,6 +259,10 @@ public class CatiaDocumentLifecycleTests
                             new FileInfo(export).Length > 0,
                             $"ExportData with '{worked}' created an " +
                             "empty file.");
+
+                        _output.WriteLine(
+                            $"Exported file size: " +
+                            $"{new FileInfo(export).Length} bytes");
                     }
                     finally
                     {

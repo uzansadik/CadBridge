@@ -96,7 +96,11 @@ public class Document: CatiaObject
     /// Exports the document using the specified format.
     /// </summary>
     /// <param name="fileName">The destination file path.</param>
-    /// <param name="format">The CATIA export format.</param>
+    /// <param name="format">
+    /// The CATIA export format. CATIA V5 B32 accepts "stp" for STEP
+    /// and rejects "STEP" with a failed method call. The file
+    /// extension does not select the format.
+    /// </param>
     public void ExportData(string fileName, string format)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);

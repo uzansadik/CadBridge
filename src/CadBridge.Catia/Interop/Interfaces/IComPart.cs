@@ -45,6 +45,20 @@ internal interface IComPart
         get;
     }
 
+    [DispId(0x6005000C)]
+    IComRelations Relations
+    {
+        [return: MarshalAs(UnmanagedType.Interface)]
+        get;
+    }
+
+    [DispId(0x6005000D)]
+    IComParameters Parameters
+    {
+        [return: MarshalAs(UnmanagedType.Interface)]
+        get;
+    }
+
     [DispId(0x60050016)]
     [return: MarshalAs(UnmanagedType.IDispatch)]
     object FindObjectByName(

@@ -24,6 +24,13 @@ internal interface IComHybridBody
         get;
     }
 
+    [DispId(0x60050001)]
+    IComHybridShapes HybridShapes
+    {
+        [return: MarshalAs(UnmanagedType.Interface)]
+        get;
+    }
+
     [DispId(0x60050002)]
     IComBodies Bodies
     {

@@ -159,6 +159,112 @@ public class CatiaPartModuleTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Part_ExposesParametersAndRelations()
+    {
+        RunOnStaThread(() =>
+        {
+            using var application = CatiaApplication.Connect();
+
+            Document? part = FindOpenPart(application);
+
+            Assert.NotNull(part);
+
+            var partObject = part!.AsPartDocument().Part;
+
+            var parameters = partObject.Parameters;
+
+            _output.WriteLine($"Parameters: {parameters.Count}");
+
+            for (int index = 1;
+                index <= parameters.Count;
+                index++)
+            {
+                var parameter = parameters.Item(index);
+
+                _output.WriteLine(
+                    $"  {parameter.Name} = " +
+                    $"{parameter.ValueAsString} " +
+                    $"(read only: {parameter.IsReadOnly})");
+            }
+
+            var relations = partObject.Relations;
+
+            _output.WriteLine($"Relations: {relations.Count}");
+
+            for (int index = 1; index <= relations.Count; index++)
+            {
+                var relation = relations.Item(index);
+
+                _output.WriteLine(
+                    $"  {relation.Name} " +
+                    $"(const: {relation.IsConst}, " +
+                    $"activated: {relation.IsActivated})");
+            }
+        });
+    }
+
+    [Fact]
+    public void Document_ExposesItsSelection()
+    {
+        RunOnStaThread(() =>
+        {
+            using var application = CatiaApplication.Connect();
+
+            var document = application.ActiveDocument;
+
+            var selection = document.Selection;
+
+            int count = selection.Count;
+
+            _output.WriteLine($"Selected elements: {count}");
+
+            for (int index = 1; index <= count; index++)
+            {
+                Assert.NotEmpty(selection.Item(index).Name);
+            }
+        });
+    }
+
+    [Fact]
+    public void HybridBody_ExposesItsHybridShapes()
+    {
+        RunOnStaThread(() =>
+        {
+            using var application = CatiaApplication.Connect();
+
+            Document? part = FindOpenPart(application);
+
+            Assert.NotNull(part);
+
+            var partObject = part!.AsPartDocument().Part;
+
+            var hybridBodies = partObject.HybridBodies;
+
+            _output.WriteLine($"Hybrid bodies: {hybridBodies.Count}");
+
+            for (int index = 1;
+                index <= hybridBodies.Count;
+                index++)
+            {
+                var hybridBody = hybridBodies.Item(index);
+
+                var shapes = hybridBody.HybridShapes;
+
+                _output.WriteLine(
+                    $"  {hybridBody.Name}: shapes {shapes.Count}");
+
+                for (int shapeIndex = 1;
+                    shapeIndex <= shapes.Count;
+                    shapeIndex++)
+                {
+                    Assert.NotEmpty(
+                        shapes.Item(shapeIndex).Name);
+                }
+            }
+        });
+    }
+
+    [Fact]
     public void AsPartDocument_OnAnAssembly_IsRejected()
     {
         RunOnStaThread(() =>

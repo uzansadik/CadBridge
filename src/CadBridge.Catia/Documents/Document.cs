@@ -61,6 +61,28 @@ public class Document: CatiaObject
     public string CurrentLayer => Com.CurrentLayer;
 
     /// <summary>
+    /// Gets the selection of the document.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// CATIA did not return a selection.
+    /// </exception>
+    public Selection Selection
+    {
+        get
+        {
+            var selection = Com.Selection as IComSelection;
+
+            if (selection is null)
+            {
+                throw new InvalidOperationException(
+                    "The document has no selection.");
+            }
+
+            return new Selection(Session, selection);
+        }
+    }
+
+    /// <summary>
     /// Gets the current document filter.
     /// </summary>
     public string CurrentFilter => Com.CurrentFilter;

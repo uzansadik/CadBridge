@@ -87,6 +87,39 @@ Canlı CATIA B32'ye karşı ölçülen sonuç (açık bir CATPart):
 `AxisSystem.IsCurrent` için VARIANT_BOOL marshalling'i gerçek sunucuda
 doğrulandı. `FindObjectByName` bir gövde adını buldu.
 
+### Bilgi modülü: parametreler, ilişkiler ve seçim
+
+`Part.Parameters`, `Part.Relations`, `HybridBody.HybridShapes` ve
+`Document.Selection` eklendi.
+
+Arayüzler üç ayrı tip kitaplığında dağılıyor:
+
+| Arayüz | Tip kitaplığı | IID |
+|---|---|---|
+| `Parameters` | KweTypeLib.tlb | 60CE5A40-5478-11D1-A272-0000F87546FD |
+| `Parameter` | KweTypeLib.tlb | 633D122D-51C9-11D1-A271-0000F87546FD |
+| `ParameterSet` | KweTypeLib.tlb | BB818311-B192-46BE-ABCD-B55ED69DD092 |
+| `Relations` | KweTypeLib.tlb | BFB06FF8-5478-11D1-A272-0000F87546FD |
+| `Relation` | KweTypeLib.tlb | 0DBE5A92-5466-11D1-A272-0000F87546FD |
+| `Selection` | InfTypeLib.tlb | 816AAD14-C5E5-0000-0280-030D3B000000 |
+| `SelectedElement` | InfTypeLib.tlb | 6EF9EAD4-7378-11D4-85B4-00508B675233 |
+| `HybridShapes` | MecModTypeLib.tlb | 89734E01-834A-0000-0280-020C70000000 |
+| `HybridShape` | MecModTypeLib.tlb | 8964042E-D4FD-0000-0280-020E60000000 |
+
+Canlı CATIA B32'ye karşı ölçülen sonuç (açık bir CATPart):
+
+| Gösterge | Değer |
+|---|---|
+| Parametre | 18 |
+| Parametre değerleri | "0mm", "1", "true" ve parça numarası olarak okundu |
+| Salt okunur parametre | Eksen yönü parametrelerinde doğru olarak True |
+| İlişki | 0 (bu parçada ilişki yok, koleksiyon çalışıyor) |
+| Seçili eleman | 0 |
+
+`Parameter.ValueAsString` için BSTR dönüş tipi ve `Relation.IsConst` /
+`Relation.IsActivated` için VARIANT_BOOL marshalling'i gerçek sunucuda
+doğrulandı.
+
 ### FindObjectByName'in dönüş tipi
 
 `Part.FindObjectByName` döndüğü nesnenin somut tipi bilinmez. Bu yüzden

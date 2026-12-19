@@ -1,5 +1,7 @@
 using CadBridge.Catia.Interop;
 using CadBridge.Catia.Interop.Interfaces;
+using CadBridge.Catia.Parameters;
+using CadBridge.Catia.Relations;
 
 namespace CadBridge.Catia.Parts;
 
@@ -43,6 +45,18 @@ public sealed class Part : CatiaObject
     /// </summary>
     public AxisSystemCollection AxisSystems =>
         new AxisSystemCollection(Session, Com.AxisSystems);
+
+    /// <summary>
+    /// Gets the parameters of the part.
+    /// </summary>
+    public ParameterCollection Parameters =>
+        new ParameterCollection(Session, Com.Parameters);
+
+    /// <summary>
+    /// Gets the relations of the part, such as formulas and checks.
+    /// </summary>
+    public RelationCollection Relations =>
+        new RelationCollection(Session, Com.Relations);
 
     /// <summary>
     /// Gets or sets the main body of the part.

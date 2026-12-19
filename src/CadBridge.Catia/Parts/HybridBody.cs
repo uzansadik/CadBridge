@@ -38,4 +38,10 @@ public sealed class HybridBody : CatiaObject
     /// </summary>
     public HybridBodyCollection HybridBodies =>
         new HybridBodyCollection(Session, Com.HybridBodies);
+
+    /// <summary>
+    /// Gets the hybrid shapes of the hybrid body.
+    /// </summary>
+    public HybridShapeCollection HybridShapes =>
+        new HybridShapeCollection(Session, Com.HybridShapes);
 }

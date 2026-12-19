@@ -205,6 +205,34 @@ half as well. Details and measurements are in the
 `Dispose` does **not** close CATIA and does **not** close open documents. A
 consumer that wants CATIA to exit calls `Quit()` explicitly.
 
+## The safe array boundary
+
+CATIA passes coordinates, directions and axis data as `SAFEARRAY(VARIANT)`.
+The IDL marks those parameters as `[in, out]`: the caller provides the
+array and the callee may **resize** it.
+
+Passing such a parameter as `object[]` in C# **loses the data silently**.
+The call succeeds, no error is raised, and the array comes back filled
+with zeros:
+
+| Signature | Outcome |
+|---|---|
+| `[In, Out] object[]` | The call succeeds, **the values come back as zero** |
+| `ref object[]` | The values **arrive correctly** |
+
+This was measured against a live CATIA B32 session. For the absolute
+axis system:
+
+| Value | `object[]` | `ref object[]` |
+|---|---|---|
+| X vector | 0, 0, 0 | **1, 0, 0** |
+| Y vector | 0, 0, 0 | **0, 1, 0** |
+| X axis | 0, 0, 0 | **1, 0, 0** |
+
+Even though the array was allocated with the right length to begin
+with. The library therefore collects the pattern in the `SafeArray`
+helper and passes every safe array by reference.
+
 ## The error contract
 
 COM errors travel upward unchanged. The library neither masks nor rewrites

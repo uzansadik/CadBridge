@@ -204,6 +204,32 @@ referans sayısı 8722'den 4361'e indi, yani yarıya düştü. Ayrıntı ve öl�
 `Dispose` **CATIA'yı kapatmaz** ve **açık belgeleri kapatmaz**. CATIA'yı
 kapatmak isteyen tüketici açıkça `Quit()` çağırır.
 
+## SAFEARRAY sınırı
+
+CATIA koordinat, yön ve eksen verilerini `SAFEARRAY(VARIANT)` olarak taşır.
+IDL bu parametreleri `[in, out]` olarak işaretler: çağıran diziyi verir, çağıran
+diziyi **yeniden boyutlandırabilir**.
+
+C# tarafında bunu `object[]` ile geçirmek **sessizce veri kaybettirir**. Çağrı
+başarılı olur, hata vermez, ama dizi sıfırlarla dolar:
+
+| İmza | Sonuç |
+|---|---|
+| `[In, Out] object[]` | Çağrı başarılı, **değerler sıfır gelir** |
+| `ref object[]` | Değerler **doğru gelir** |
+
+Gerçek CATIA B32 oturumunda ölçüldü. Absolute Axis System için:
+
+| Değer | `object[]` | `ref object[]` |
+|---|---|---|
+| X vektörü | 0, 0, 0 | **1, 0, 0** |
+| Y vektörü | 0, 0, 0 | **0, 1, 0** |
+| X ekseni | 0, 0, 0 | **1, 0, 0** |
+
+Dizi baştan doğru boyutta ayrılmış olsa bile. Bu yüzden kütüphane bu
+deseni `SafeArray` yardımcısında toplar ve her SAFEARRAY çağrısını `ref` ile
+yapar.
+
 ## Hata sözleşmesi
 
 COM hataları olduğu gibi yukarı çıkar. Kütüphane HRESULT'i ve asıl

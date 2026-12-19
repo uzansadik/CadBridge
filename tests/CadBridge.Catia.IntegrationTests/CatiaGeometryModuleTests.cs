@@ -62,6 +62,38 @@ public class CatiaGeometryModuleTests
                     ReadSketch(sketch);
                 }
             }
+
+            foreach (var axisSystem in partObject.AxisSystems)
+            {
+                double[] origin = axisSystem.GetOrigin();
+
+                _output.WriteLine(
+                    $"Axis system {axisSystem.Name} " +
+                    $"(current: {axisSystem.IsCurrent})");
+
+                _output.WriteLine(
+                    $"  origin: {origin[0]}, {origin[1]}, {origin[2]}");
+
+                (double[] x, double[] y) = axisSystem.GetVectors();
+
+                _output.WriteLine(
+                    $"  vector X: {x[0]}, {x[1]}, {x[2]}");
+                _output.WriteLine(
+                    $"  vector Y: {y[0]}, {y[1]}, {y[2]}");
+
+                double[] xAxis = axisSystem.GetXAxis();
+
+                _output.WriteLine(
+                    $"  axis X: {xAxis[0]}, {xAxis[1]}, {xAxis[2]}");
+            }
+
+            var origin2 = partObject.OriginElements;
+
+            _output.WriteLine(
+                $"Origin elements: " +
+                $"XY {origin2.PlaneXY?.Name}, " +
+                $"YZ {origin2.PlaneYZ?.Name}, " +
+                $"ZX {origin2.PlaneZX?.Name}");
         });
     }
 

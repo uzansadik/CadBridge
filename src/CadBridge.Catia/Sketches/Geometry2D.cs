@@ -87,7 +87,8 @@ public class Curve2D : Geometry2D
     public double[] GetPointAtParam(double parameter)
     {
         return SafeArray.Read(
-            buffer => Com.GetPointAtParam(parameter, buffer),
+            (ref object[] buffer) =>
+                Com.GetPointAtParam(parameter, ref buffer),
             SafeArray.CoordinateLength);
     }
 }
@@ -113,7 +114,7 @@ public sealed class Line2D : Curve2D
     public double[] GetOrigin()
     {
         return SafeArray.Read(
-            buffer => Com.GetOrigin(buffer),
+            (ref object[] buffer) => Com.GetOrigin(ref buffer),
             SafeArray.CoordinateLength);
     }
 
@@ -124,7 +125,7 @@ public sealed class Line2D : Curve2D
     public double[] GetDirection()
     {
         return SafeArray.Read(
-            buffer => Com.GetDirection(buffer),
+            (ref object[] buffer) => Com.GetDirection(ref buffer),
             SafeArray.CoordinateLength);
     }
 }
@@ -150,7 +151,7 @@ public sealed class Point2D : Geometry2D
     public double[] GetCoordinates()
     {
         return SafeArray.Read(
-            buffer => Com.GetCoordinates(buffer),
+            (ref object[] buffer) => Com.GetCoordinates(ref buffer),
             SafeArray.CoordinateLength);
     }
 }
@@ -181,7 +182,7 @@ public sealed class Circle2D : Curve2D
     public double[] GetCenter()
     {
         return SafeArray.Read(
-            buffer => Com.GetCenter(buffer),
+            (ref object[] buffer) => Com.GetCenter(ref buffer),
             SafeArray.CoordinateLength);
     }
 }

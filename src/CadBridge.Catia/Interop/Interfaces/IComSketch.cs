@@ -33,7 +33,7 @@ internal interface IComSketch
         [In, Out, MarshalAs(
             UnmanagedType.SafeArray,
             SafeArraySubType = VarEnum.VT_VARIANT)]
-        object[] axisData);
+        ref object[] axisData);
 
     [DispId(0x6005000B)]
     void Evaluate();

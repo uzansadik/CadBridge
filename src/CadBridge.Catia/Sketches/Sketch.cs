@@ -44,7 +44,7 @@ public sealed class Sketch : CatiaObject
     public double[] GetAbsoluteAxisData()
     {
         return SafeArray.Read(
-            buffer => Com.GetAbsoluteAxisData(buffer),
+            (ref object[] buffer) => Com.GetAbsoluteAxisData(ref buffer),
             SafeArray.CoordinateLength);
     }
 

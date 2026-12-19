@@ -13,7 +13,7 @@ internal interface IComCurve2D
         [In, Out, MarshalAs(
             UnmanagedType.SafeArray,
             SafeArraySubType = VarEnum.VT_VARIANT)]
-        object[] point);
+        ref object[] point);
 
     [DispId(0x6007000B)]
     void GetLengthAtParam(

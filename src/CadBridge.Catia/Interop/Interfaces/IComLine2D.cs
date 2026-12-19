@@ -12,12 +12,12 @@ internal interface IComLine2D
         [In, Out, MarshalAs(
             UnmanagedType.SafeArray,
             SafeArraySubType = VarEnum.VT_VARIANT)]
-        object[] origin);
+        ref object[] origin);
 
     [DispId(0x60080001)]
     void GetDirection(
         [In, Out, MarshalAs(
             UnmanagedType.SafeArray,
             SafeArraySubType = VarEnum.VT_VARIANT)]
-        object[] direction);
+        ref object[] direction);
 }

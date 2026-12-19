@@ -48,6 +48,12 @@ public sealed class Part : CatiaObject
         new AxisSystemCollection(Session, Com.AxisSystems);
 
     /// <summary>
+    /// Gets the origin elements of the part, the three base planes.
+    /// </summary>
+    public OriginElements OriginElements =>
+        new OriginElements(Session, Com.OriginElements);
+
+    /// <summary>
     /// Gets the parameters of the part.
     /// </summary>
     public ParameterCollection Parameters =>

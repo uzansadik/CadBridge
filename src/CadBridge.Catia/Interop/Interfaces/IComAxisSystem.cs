@@ -26,4 +26,43 @@ internal interface IComAxisSystem
         [param: MarshalAs(UnmanagedType.VariantBool)]
         set;
     }
+
+    [DispId(0x60050017)]
+    void GetOrigin(
+        [In, Out, MarshalAs(
+            UnmanagedType.SafeArray,
+            SafeArraySubType = VarEnum.VT_VARIANT)]
+        ref object[] origin);
+
+    [DispId(0x60050019)]
+    void GetVectors(
+        [In, Out, MarshalAs(
+            UnmanagedType.SafeArray,
+            SafeArraySubType = VarEnum.VT_VARIANT)]
+        ref object[] vectorX,
+        [In, Out, MarshalAs(
+            UnmanagedType.SafeArray,
+            SafeArraySubType = VarEnum.VT_VARIANT)]
+        ref object[] vectorY);
+
+    [DispId(0x6005001B)]
+    void GetXAxis(
+        [In, Out, MarshalAs(
+            UnmanagedType.SafeArray,
+            SafeArraySubType = VarEnum.VT_VARIANT)]
+        ref object[] xAxis);
+
+    [DispId(0x6005001D)]
+    void GetYAxis(
+        [In, Out, MarshalAs(
+            UnmanagedType.SafeArray,
+            SafeArraySubType = VarEnum.VT_VARIANT)]
+        ref object[] yAxis);
+
+    [DispId(0x6005001F)]
+    void GetZAxis(
+        [In, Out, MarshalAs(
+            UnmanagedType.SafeArray,
+            SafeArraySubType = VarEnum.VT_VARIANT)]
+        ref object[] zAxis);
 }

@@ -45,6 +45,13 @@ internal interface IComPart
         get;
     }
 
+    [DispId(0x60050011)]
+    IComOriginElements OriginElements
+    {
+        [return: MarshalAs(UnmanagedType.Interface)]
+        get;
+    }
+
     [DispId(0x6005000B)]
     IComConstraints Constraints
     {

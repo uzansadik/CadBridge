@@ -19,5 +19,5 @@ internal interface IComCircle2D
         [In, Out, MarshalAs(
             UnmanagedType.SafeArray,
             SafeArraySubType = VarEnum.VT_VARIANT)]
-        object[] center);
+        ref object[] center);
 }

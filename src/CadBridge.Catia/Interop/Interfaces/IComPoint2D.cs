@@ -12,5 +12,5 @@ internal interface IComPoint2D
         [In, Out, MarshalAs(
             UnmanagedType.SafeArray,
             SafeArraySubType = VarEnum.VT_VARIANT)]
-        object[] point);
+        ref object[] point);
 }

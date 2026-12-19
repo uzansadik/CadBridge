@@ -3,10 +3,12 @@ using System.Globalization;
 namespace CadBridge.Catia.Interop;
 
 /// <summary>
-/// Helpers for the COM methods that fill a SAFEARRAY(VARIANT).
+/// Helpers for the COM methods that use a SAFEARRAY(VARIANT).
 /// CATIA passes coordinates, directions and axis data as a safe array
-/// of variants. The caller allocates the array and CATIA fills it, so
-/// the length has to match what CATIA expects.
+/// of variants. The IDL marks those parameters as [in, out], which
+/// means the callee may replace the array with a new one. The managed
+/// signature therefore passes the array by reference so that a
+/// resized array is copied back.
 /// </summary>
 internal static class SafeArray
 {
@@ -16,20 +18,25 @@ internal static class SafeArray
     internal const int CoordinateLength = 3;
 
     /// <summary>
+    /// Calls a COM method that fills a safe array.
+    /// </summary>
+    internal delegate void Call(ref object[] values);
+
+    /// <summary>
     /// Calls a COM method that fills a safe array and returns the
     /// numbers it wrote.
     /// </summary>
     internal static double[] Read(
-        Action<object[]> call,
+        Call call,
         int length)
     {
         var buffer = new object[length];
 
-        call(buffer);
+        call(ref buffer);
 
-        var result = new double[length];
+        var result = new double[buffer.Length];
 
-        for (int index = 0; index < length; index++)
+        for (int index = 0; index < buffer.Length; index++)
         {
             result[index] = ToDouble(buffer[index]);
         }

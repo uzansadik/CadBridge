@@ -10,6 +10,16 @@ for modern .NET applications.
 - No external CATIA Interop DLL dependencies
 - Modern .NET support
 
+| Area | What it covers |
+|---|---|
+| Product tree | A managed snapshot of the assembly, tree statistics and a grouped bill of material |
+| Documents | Open, add, read, derive, save, export to STEP, close |
+| Parts | Bodies, hybrid bodies, shapes, axis systems, origin elements, parameters, relations, selection |
+| Geometry | Sketches, constraints, two dimensional geometry, the PartDesign shape factory |
+| Topology | The faces, edges and vertices of a shape, addressed by their label |
+| Analysis | Mass, volume, wet area, gravity centre and the inertia matrix |
+| Viewing | Windows, viewers, three dimensional viewers, viewpoints, cameras, light sources, image capture |
+
 ## Requirements
 
 - Windows

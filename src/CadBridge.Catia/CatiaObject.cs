@@ -55,4 +55,16 @@ public abstract class CatiaObject
     {
         return (TView)_reference.Value;
     }
+
+    /// <summary>
+    /// Returns the tracked COM object as another interface view.
+    /// It is used when a property of one interface takes an object
+    /// that is wrapped by another wrapper.
+    /// </summary>
+    /// <typeparam name="TView">The COM interface to use.</typeparam>
+    internal TView RawComAs<TView>()
+        where TView : class
+    {
+        return (TView)_reference.Value;
+    }
 }

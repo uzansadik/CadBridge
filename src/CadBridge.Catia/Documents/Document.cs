@@ -1,5 +1,6 @@
 using CadBridge.Catia.Interop.Interfaces;
 using CadBridge.Catia.Interop;
+using CadBridge.Catia.Viewing;
 
 namespace CadBridge.Catia.Documents;
 
@@ -79,6 +80,28 @@ public class Document: CatiaObject
             }
 
             return new Selection(Session, selection);
+        }
+    }
+
+    /// <summary>
+    /// Gets the cameras of the document.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// CATIA did not return a camera collection.
+    /// </exception>
+    public CameraCollection Cameras
+    {
+        get
+        {
+            var cameras = Com.Cameras;
+
+            if (cameras is null)
+            {
+                throw new InvalidOperationException(
+                    "The document has no camera collection.");
+            }
+
+            return new CameraCollection(Session, cameras);
         }
     }
 

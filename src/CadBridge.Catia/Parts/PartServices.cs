@@ -91,14 +91,8 @@ public sealed class PartServices
         return new ReferenceCollection(_session, references);
     }
 
-    private static IComAnyObject ToAnyObject(CatiaObject element)
+    private static object ToAnyObject(CatiaObject element)
     {
-        if (element.RawCom is IComAnyObject any)
-        {
-            return any;
-        }
-
-        throw new InvalidOperationException(
-            "The object is not a CATIA object.");
+        return element.RawCom;
     }
 }

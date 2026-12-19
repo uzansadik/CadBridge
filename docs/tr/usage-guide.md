@@ -201,6 +201,106 @@ var fast = catia.ActiveDocument
     .GetTree(includeRevision: false);
 ```
 
+## Parça ve geometri
+
+```csharp
+var part = catia.ActiveDocument.AsPartDocument().Part;
+
+foreach (var body in part.Bodies)
+{
+    Console.WriteLine($"{body.Name}: {body.Shapes.Count} şekil");
+}
+
+// Parçanın parametreleri ve ilişkileri.
+foreach (var parameter in part.Parameters)
+{
+    Console.WriteLine($"{parameter.Name} = {parameter.ValueAsString}");
+}
+```
+
+### Bir şeklin topolojisi
+
+CATIA bir şeklin yüz, kenar ve köşelerini etiketleriyle adresler. Şekil
+veya sketch koleksiyonunun `GetBoundary` üyesi bunlardan birini döndürür.
+
+```csharp
+var shapes = part.Bodies.Item(1).Shapes;
+
+var boundary = shapes.GetBoundary("Face1");
+
+Console.WriteLine(boundary.DisplayName);
+
+var planar = boundary.AsFace()?.AsPlanarFace();
+
+if (planar is not null)
+{
+    Console.WriteLine(string.Join(", ", planar.GetOrigin()));
+    Console.WriteLine(string.Join(", ", planar.GetFirstAxis()));
+    Console.WriteLine(string.Join(", ", planar.GetSecondAxis()));
+}
+
+var edge = shapes.GetBoundary("Edge1").AsEdge()?.AsRectilinearEdge();
+
+if (edge is not null)
+{
+    Console.WriteLine(string.Join(", ", edge.GetOrigin()));
+    Console.WriteLine(string.Join(", ", edge.GetDirection()));
+}
+```
+
+`AsFace()`, `AsEdge()` ve `AsVertex()` sınır başka bir türdeyse `null`
+döndürür. `PlanarFace`, `CylindricalFace` ve `RectilinearEdge` üyeleri
+geometri başka bir biçimdeyse `null` döndürür.
+
+## Görüntüleme
+
+```csharp
+var window = catia.ActiveWindow;
+
+var viewer = window.ActiveViewer;
+
+Console.WriteLine($"{viewer.Width}x{viewer.Height}");
+
+// Belgenin kameraları.
+foreach (var camera in catia.ActiveDocument.Cameras)
+{
+    Console.WriteLine(camera.Type);
+}
+
+// Üç boyutlu bir görüntüleyici bakış noktasını ve aydınlatmayı taşır.
+var viewer3D = viewer.AsViewer3D();
+
+var viewpoint = viewer3D.Viewpoint3D;
+
+Console.WriteLine(string.Join(", ", viewpoint.GetOrigin()));
+Console.WriteLine(string.Join(", ", viewpoint.GetSightDirection()));
+Console.WriteLine(string.Join(", ", viewpoint.GetUpDirection()));
+
+Console.WriteLine(viewer3D.NearLimit);
+Console.WriteLine(viewer3D.FarLimit);
+Console.WriteLine(viewer3D.LightingIntensity);
+Console.WriteLine(viewer3D.RenderingMode);
+Console.WriteLine(viewer3D.LightSources.Count);
+```
+
+`AsViewer3D()` ve `AsViewer2D()`, görüntüleyici o türde değilse
+`InvalidOperationException` fırlatır.
+
+Kamerayı taşımak yalnızca görünümü değiştirir. Belgeyi değiştirmez.
+
+```csharp
+viewer3D.Translate(new[] { 10.0, 0.0, 0.0 });
+viewer3D.Rotate(new[] { 0.0, 0.0, 1.0 }, 45.0);
+
+viewpoint.PutOrigin(new[] { 0.0, 0.0, 0.0 });
+```
+
+Görüntüyü bir dosyaya yazmak:
+
+```csharp
+viewer.CaptureToFile(@"C:\Temp\view.bmp", CaptureFormat.Bmp);
+```
+
 ## Ölçüm aracı
 
 Örnek program aynı zamanda ölçüm aracıdır.
@@ -242,7 +342,7 @@ DISPID aramak için önerilen yoldur.
 | Async katman yok | Yukarıdaki thread bölümüne bakın |
 | Ağaç varsayılan olarak revizyonu taşır | `includeRevision: false` ile kapatılır |
 | Canlı koleksiyon sıralaması kırılgan | Belgeler `Documents` sıralanırken kapatılırsa sıralama alttaki COM hatasıyla başarısız olur |
-| Parça geometrisi API'si yok | `Bodies` ve `HybridBody` henüz uygulanmadı |
+| Parça servislerine erişilemiyor | `Part.PartServices` CATIA V5 B32'de `RPC_E_SERVERFAULT` veriyor. Topoloji için `GetBoundary` kullanılmalı |
 | Yalnızca Windows | `net10.0-windows`, CATIA da yalnızca Windows'ta çalışır |
 | CATIA kurulumu gerekir | Her işlem canlı bir CATIA oturumunu sürer |
 

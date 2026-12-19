@@ -111,7 +111,7 @@ internal sealed class FakeComDocument : IComDocument, IComAnyObject
 
     public bool SeeHiddenElements { get; set; }
 
-    public object Cameras => throw new NotSupportedException();
+    public IComCameras Cameras => throw new NotSupportedException();
 
     public object Selection => throw new NotSupportedException();
 

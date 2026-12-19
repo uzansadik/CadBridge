@@ -200,6 +200,106 @@ var fast = catia.ActiveDocument
     .GetTree(includeRevision: false);
 ```
 
+## Parts and geometry
+
+```csharp
+var part = catia.ActiveDocument.AsPartDocument().Part;
+
+foreach (var body in part.Bodies)
+{
+    Console.WriteLine($"{body.Name}: {body.Shapes.Count} shapes");
+}
+
+// The parameters and the relations of the part.
+foreach (var parameter in part.Parameters)
+{
+    Console.WriteLine($"{parameter.Name} = {parameter.ValueAsString}");
+}
+```
+
+### The topology of a shape
+
+CATIA addresses the faces, edges and vertices of a shape by their label. The
+`GetBoundary` member of a shape or a sketch collection returns one.
+
+```csharp
+var shapes = part.Bodies.Item(1).Shapes;
+
+var boundary = shapes.GetBoundary("Face1");
+
+Console.WriteLine(boundary.DisplayName);
+
+var planar = boundary.AsFace()?.AsPlanarFace();
+
+if (planar is not null)
+{
+    Console.WriteLine(string.Join(", ", planar.GetOrigin()));
+    Console.WriteLine(string.Join(", ", planar.GetFirstAxis()));
+    Console.WriteLine(string.Join(", ", planar.GetSecondAxis()));
+}
+
+var edge = shapes.GetBoundary("Edge1").AsEdge()?.AsRectilinearEdge();
+
+if (edge is not null)
+{
+    Console.WriteLine(string.Join(", ", edge.GetOrigin()));
+    Console.WriteLine(string.Join(", ", edge.GetDirection()));
+}
+```
+
+`AsFace()`, `AsEdge()` and `AsVertex()` return `null` when the boundary is of
+another kind. The `PlanarFace`, `CylindricalFace` and `RectilinearEdge`
+members return `null` when the geometry has another shape.
+
+## Viewing
+
+```csharp
+var window = catia.ActiveWindow;
+
+var viewer = window.ActiveViewer;
+
+Console.WriteLine($"{viewer.Width}x{viewer.Height}");
+
+// The camera of the document.
+foreach (var camera in catia.ActiveDocument.Cameras)
+{
+    Console.WriteLine(camera.Type);
+}
+
+// A three dimensional viewer carries the viewpoint and the lighting.
+var viewer3D = viewer.AsViewer3D();
+
+var viewpoint = viewer3D.Viewpoint3D;
+
+Console.WriteLine(string.Join(", ", viewpoint.GetOrigin()));
+Console.WriteLine(string.Join(", ", viewpoint.GetSightDirection()));
+Console.WriteLine(string.Join(", ", viewpoint.GetUpDirection()));
+
+Console.WriteLine(viewer3D.NearLimit);
+Console.WriteLine(viewer3D.FarLimit);
+Console.WriteLine(viewer3D.LightingIntensity);
+Console.WriteLine(viewer3D.RenderingMode);
+Console.WriteLine(viewer3D.LightSources.Count);
+```
+
+`AsViewer3D()` and `AsViewer2D()` throw `InvalidOperationException` when the
+viewer is not of that kind.
+
+Moving the camera changes the view only. It does not change the document.
+
+```csharp
+viewer3D.Translate(new[] { 10.0, 0.0, 0.0 });
+viewer3D.Rotate(new[] { 0.0, 0.0, 1.0 }, 45.0);
+
+viewpoint.PutOrigin(new[] { 0.0, 0.0, 0.0 });
+```
+
+Writing the image to a file:
+
+```csharp
+viewer.CaptureToFile(@"C:\Temp\view.bmp", CaptureFormat.Bmp);
+```
+
 ## The measurement tool
 
 The sample program doubles as the measurement tool.
@@ -240,7 +340,7 @@ a DISPID before adding a member to a COM contract.
 | No async facade | See the threading section above |
 | The product tree carries the revision by default | Opt out with `includeRevision: false` |
 | Live collection enumeration is fragile | If a document is closed while `Documents` is being enumerated, the enumeration fails with the underlying COM error |
-| No part geometry API | `Bodies` and `HybridBody` are not implemented yet |
+| The part services are not reachable | `Part.PartServices` fails with `RPC_E_SERVERFAULT` on CATIA V5 B32. Use `GetBoundary` for the topology |
 | Windows only | `net10.0-windows`, CATIA is Windows only |
 | A CATIA installation is required | Every operation drives a live CATIA |
 

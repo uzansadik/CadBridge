@@ -63,6 +63,10 @@ internal interface IComViewer
         [In, MarshalAs(UnmanagedType.BStr)]
         ref string file);
 
+    [DispId(0x6005000B)]
+    [return: MarshalAs(UnmanagedType.Interface)]
+    IComCamera NewCamera();
+
     [DispId(0x6005000C)]
     void Activate();
 }

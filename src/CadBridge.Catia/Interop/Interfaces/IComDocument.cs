@@ -46,9 +46,9 @@ internal interface IComDocument
     }
 
     [DispId(0x60050006)]
-    object Cameras
+    IComCameras Cameras
     {
-        [return: MarshalAs(UnmanagedType.IDispatch)]
+        [return: MarshalAs(UnmanagedType.Interface)]
         get;
     }
 

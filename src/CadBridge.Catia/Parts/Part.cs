@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using CadBridge.Catia.Interop;
 using CadBridge.Catia.Interop.Interfaces;
 using CadBridge.Catia.Parameters;
@@ -126,24 +127,65 @@ public sealed class Part : CatiaObject
     /// <c>RPC_E_SERVERFAULT</c>. See <see cref="PartServices"/>.
     /// </para>
     /// <para>
-    /// CATIA does not expose the service through a member, so it is
-    /// taken from the bodies collection.
+    /// The type libraries do not expose the service through a member
+    /// of the application, the document or the part. The generic named
+    /// accessor of <c>AnyObject</c> is tried first. The bodies
+    /// collection is the fallback: it answers a query for the part
+    /// services interface, but the interface alone does not prove
+    /// that the object is the service.
+    /// </para>
+    /// <para>
+    /// The topology of a shape is reachable without this service. The
+    /// <c>GetBoundary</c> member of a shape or a sketch collection
+    /// returns a boundary by its label. See
+    /// <see cref="Parts.ShapeCollection.GetBoundary"/>.
     /// </para>
     /// </remarks>
     public PartServices PartServices
     {
         get
         {
-            var bodies = Com.Bodies;
+            var services = FindPartServices();
 
-            if (bodies is IComPartServices services)
+            if (services is null)
             {
-                return new PartServices(Session, services);
+                throw new InvalidOperationException(
+                    "The part does not provide the part services.");
             }
 
-            throw new InvalidOperationException(
-                "The part does not provide the part services.");
+            return new PartServices(Session, services);
         }
+    }
+
+    private IComPartServices? FindPartServices()
+    {
+        string name = "PartServices";
+
+        foreach (object owner in new[] { RawCom, (object)Com.Bodies })
+        {
+            if (owner is not IComAnyObject any)
+            {
+                continue;
+            }
+
+            object named;
+
+            try
+            {
+                named = any.GetItem(ref name);
+            }
+            catch (COMException)
+            {
+                continue;
+            }
+
+            if (named is IComPartServices services)
+            {
+                return services;
+            }
+        }
+
+        return Com.Bodies as IComPartServices;
     }
 
     /// <summary>

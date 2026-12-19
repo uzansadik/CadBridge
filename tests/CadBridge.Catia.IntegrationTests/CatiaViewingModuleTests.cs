@@ -143,6 +143,246 @@ public class CatiaViewingModuleTests
         });
     }
 
+    [Fact]
+    public void Viewer3D_ReadsTheViewpointOfTheActiveViewer()
+    {
+        RunOnStaThread(() =>
+        {
+            using var application = CatiaApplication.Connect();
+
+            var active = application.ActiveWindow;
+
+            if (active is null)
+            {
+                return;
+            }
+
+            var viewer = active.ActiveViewer;
+
+            if (viewer is null)
+            {
+                return;
+            }
+
+            Viewer3D viewer3D;
+
+            try
+            {
+                viewer3D = viewer.AsViewer3D();
+            }
+            catch (InvalidOperationException)
+            {
+                _output.WriteLine(
+                    "The active viewer is not a three dimensional viewer.");
+
+                return;
+            }
+
+            var viewpoint = viewer3D.Viewpoint3D;
+
+            _output.WriteLine(
+                $"Near limit: {viewer3D.NearLimit}, " +
+                $"far limit: {viewer3D.FarLimit}");
+
+            _output.WriteLine(
+                $"Lighting intensity: {viewer3D.LightingIntensity}, " +
+                $"lighting mode: {viewer3D.LightingMode}");
+
+            _output.WriteLine(
+                $"Rendering mode: {viewer3D.RenderingMode}, " +
+                $"navigation style: {viewer3D.NavigationStyle}");
+
+            _output.WriteLine(
+                $"Clipping mode: {viewer3D.ClippingMode}, " +
+                $"foggy: {viewer3D.Foggy}, ground: {viewer3D.Ground}");
+
+            _output.WriteLine($"Light sources: {viewer3D.LightSources.Count}");
+
+            if (viewpoint is null)
+            {
+                _output.WriteLine("The viewer has no viewpoint.");
+
+                return;
+            }
+
+            double[] origin = viewpoint.GetOrigin();
+
+            _output.WriteLine(
+                $"Origin ({origin.Length}): " +
+                string.Join(", ", origin));
+
+            double[] sight = viewpoint.GetSightDirection();
+
+            _output.WriteLine(
+                $"Sight direction ({sight.Length}): " +
+                string.Join(", ", sight));
+
+            double[] up = viewpoint.GetUpDirection();
+
+            _output.WriteLine(
+                $"Up direction ({up.Length}): " +
+                string.Join(", ", up));
+
+            _output.WriteLine(
+                $"Focus distance: {viewpoint.FocusDistance}, " +
+                $"zoom: {viewpoint.Zoom}, " +
+                $"field of view: {viewpoint.FieldOfView}, " +
+                $"projection: {viewpoint.ProjectionMode}");
+
+            Assert.Equal(3, origin.Length);
+            Assert.Equal(3, sight.Length);
+            Assert.Equal(3, up.Length);
+        });
+    }
+
+    [Fact]
+    public void Viewer3D_WritesTheViewpointBackUnchanged()
+    {
+        RunOnStaThread(() =>
+        {
+            using var application = CatiaApplication.Connect();
+
+            var active = application.ActiveWindow;
+
+            if (active is null)
+            {
+                return;
+            }
+
+            var viewer = active.ActiveViewer;
+
+            if (viewer is null)
+            {
+                return;
+            }
+
+            Viewer3D viewer3D;
+
+            try
+            {
+                viewer3D = viewer.AsViewer3D();
+            }
+            catch (InvalidOperationException)
+            {
+                return;
+            }
+
+            var viewpoint = viewer3D.Viewpoint3D;
+
+            if (viewpoint is null)
+            {
+                return;
+            }
+
+            double[] origin = viewpoint.GetOrigin();
+            double[] sight = viewpoint.GetSightDirection();
+
+            viewpoint.PutOrigin(origin);
+            viewpoint.PutSightDirection(sight);
+
+            double[] written = viewpoint.GetOrigin();
+
+            _output.WriteLine(
+                $"Origin after the write: " +
+                string.Join(", ", written));
+
+            for (int index = 0; index < origin.Length; index++)
+            {
+                Assert.Equal(origin[index], written[index], 6);
+            }
+        });
+    }
+
+    [Fact]
+    public void Viewer3D_MovesAndRotatesTheCamera()
+    {
+        RunOnStaThread(() =>
+        {
+            using var application = CatiaApplication.Connect();
+
+            var active = application.ActiveWindow;
+
+            if (active is null)
+            {
+                return;
+            }
+
+            var viewer = active.ActiveViewer;
+
+            if (viewer is null)
+            {
+                return;
+            }
+
+            Viewer3D viewer3D;
+
+            try
+            {
+                viewer3D = viewer.AsViewer3D();
+            }
+            catch (InvalidOperationException)
+            {
+                return;
+            }
+
+            var viewpoint = viewer3D.Viewpoint3D;
+
+            if (viewpoint is null)
+            {
+                return;
+            }
+
+            double[] before = viewpoint.GetOrigin();
+
+            viewer3D.Translate(new[] { 10.0, 0.0, 0.0 });
+
+            viewer3D.Rotate(new[] { 0.0, 0.0, 1.0 }, 5.0);
+
+            double[] after = viewpoint.GetOrigin();
+
+            _output.WriteLine(
+                $"Origin before: {string.Join(", ", before)}");
+            _output.WriteLine(
+                $"Origin after:  {string.Join(", ", after)}");
+
+            // The scene is framed again so that the view of the
+            // running CATIA session is left in a usable state.
+            viewer.Reframe();
+        });
+    }
+
+    [Fact]
+    public void Document_ExposesItsCameras()
+    {
+        RunOnStaThread(() =>
+        {
+            using var application = CatiaApplication.Connect();
+
+            var document = application.ActiveDocument;
+
+            var cameras = document.Cameras;
+
+            _output.WriteLine($"Cameras: {cameras.Count}");
+
+            foreach (var camera in cameras)
+            {
+                _output.WriteLine(
+                    $"  type {camera.Type}, name '{camera.Name}'");
+            }
+
+            var active = application.ActiveWindow;
+
+            if (active?.ActiveViewer is null)
+            {
+                return;
+            }
+
+            var newCamera = active.ActiveViewer.NewCamera();
+
+            _output.WriteLine($"New camera type: {newCamera.Type}");
+        });
+    }
+
     private static void RunOnStaThread(Action action)
     {
         Exception? failure = null;

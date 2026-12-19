@@ -43,6 +43,11 @@ internal static class Program
                 return DemoRunner.Run();
             }
 
+            if (options.RunsViewingDemo)
+            {
+                return ViewingDemoRunner.Run();
+            }
+
             if (options.ProbeMember is not null)
             {
                 DispatchProbe.Run(options.ProbeMember);

@@ -102,9 +102,9 @@ yoktur. "BOM gruplaması nasıl yapılır" gibi iş kararları kütüphaneye de�
 tüketiciye aittir. Kütüphane yalnızca ölçülebilir, açıklanabilir bir kural
 sunar (bkz. [BOM belgesi](product-tree-and-bom.md)).
 
-### Public API yüzeyi küçük tutulur
+### Public API yüzeyi öngörülebilir tutulur
 
-Public yüzey on dört tip'ten oluşur. Yeni bir üye eklemek için mevcut bir
+Public yüzey alanlara göre gruplanır. Yeni bir üye eklemek için mevcut bir
 imzanın sessizce değiştirilmesi gerekmez; değişiklikler eklemeyle yapılır.
 `Item()` ve indexer davranışı, bir tabanlı indeksler ve mevcut uyarı
 belgeleri korunur.
@@ -123,21 +123,17 @@ Bu tür ihtiyaçlar tüketici uygulamasında yaşar. Kütüphane yalnızca
 
 ## Public API özeti
 
-| Tip | Rolü |
+| Alan | Tipler |
 |---|---|
-| `CatiaApplication` | Oturum giriş noktası. `Connect()` ve `Start()` |
-| `CatiaSessionStatistics` | Oturumun referans takip sayaçları |
-| `CatiaObject` | Tüm COM nesnelerinin tabanı. `Name`, `SessionStatistics` |
-| `CatiaCollection<T>` | Koleksiyon tabanı. `Count`, `Name`, `Item(int)` |
-| `Document` | Belge. `FullName`, `Path`, `Saved`, `SaveAs`, `ExportData` |
-| `DocumentCollection` | `Documents` koleksiyonu. `Add`, `Open`, `Read`, `NewFrom` |
-| `ProductDocument` | Ürün belgesi. `Product`, `GetTree()` |
-| `Product` | Ürün veya bileşen. `PartNumber`, `Revision`, `ReferenceProduct` |
-| `ProductCollection` | `Products` koleksiyonu. `AddComponent`, `Remove` |
-| `ProductTreeNode` | Ağaç anlık görüntüsü düğümü |
-| `ProductTreeSummary` | Ağaç istatistikleri ve BOM satırları |
-| `ProductTreeBomEntry` | Gruplanmış bir BOM satırı |
-| `CatiaConnectionException` | Bağlantı kurulamadığında |
+| Oturum | `CatiaApplication`, `CatiaSessionStatistics`, `CatiaConnectionException` |
+| Taban | `CatiaObject`, `CatiaCollection<T>` |
+| Belgeler | `Document`, `DocumentCollection`, `ProductDocument`, `PartDocument`, `Selection`, `SelectedElement` |
+| Ürünler | `Product`, `ProductCollection`, `ProductTreeNode`, `ProductTreeSummary`, `ProductTreeBomEntry` |
+| Parçalar | `Part`, `Body`, `BodyCollection`, `HybridBody`, `HybridBodyCollection`, `Shape`, `ShapeCollection`, `Solid`, `ShapeInstance`, `AxisSystem`, `AxisSystemCollection`, `OriginElements`, `GeometricElement`, `GeometricElementCollection`, `GeometricType`, `Analyze`, `ShapeFactory`, `PartDesignFeature`, `PartServices`, `Position`, `Move` |
+| Geometri | `Sketch`, `SketchCollection`, `Constraint`, `ConstraintCollection`, `ConstraintType`, `ConstraintMode`, `ConstraintStatus`, `Factory2D`, `Geometry2D`, `Curve2D`, `Line2D`, `Point2D`, `Circle2D` |
+| Topoloji | `Boundary`, `Face`, `PlanarFace`, `CylindricalFace`, `Edge`, `RectilinearEdge`, `Vertex`, `Reference`, `ReferenceCollection` |
+| Bilgi | `Parameter`, `ParameterCollection`, `ParameterSet`, `Relation`, `RelationCollection` |
+| Görüntüleme | `Window`, `WindowCollection`, `Viewer`, `Viewer2D`, `Viewer3D`, `ViewerCollection`, `Viewpoint2D`, `Viewpoint3D`, `Camera`, `CameraCollection`, `LightSource`, `LightSourceCollection`, `CaptureFormat`, `CameraType`, `ProjectionMode`, `LightingMode`, `NavigationStyle`, `RenderingMode`, `ClippingMode` |
 
 ## Sonraki okuma
 

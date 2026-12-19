@@ -12,7 +12,7 @@ En önemli bulgu: `GetTree` süresinin **%99,97'si COM çağrılarının içinde
 
 Bellek tarafında her `GetTree` tam olarak **8722 referans** izlemeye alır. Senaryo A'da oturumun referans listesi tur başına 8722 ile büyür, 61060'a kadar çıkar ve sıkıştırma ile temizlenir. Senaryo B'de her tur yeni oturum açıldığı için birikim olmuyor, sayaç sabit 8728'de kalır.
 
-Sıradaki iş, 4. adımın kalanı: parça modülünü tamamlamak ve geometri modülü.
+Sıradaki iş, 4. adımın kalanı: üç boyutlu görüntüleme ve kamera zinciri ile topoloji modülü. Bu ikisi de aşağıdaki "Tip kitaplığı IDL dökümleri" bölümünde kod olarak yazıldı; canlı CATIA doğrulaması bekliyor.
 
 ## Parça modülü
 
@@ -321,6 +321,91 @@ Dönüşüm matrisinin 12 değer olması tahminle değil, gerçek sunucuda okuna
 ### Yazma yolları testte çağrılmadı
 
 `Position.SetComponents` ve `Move.Apply` montajı taşıyacağı için canlı oturumda çağrılmadı. `Viewer.CaptureToFile` yalnızca geçici bir klasöre yazdı ve dosya test sonunda silindi.
+
+## Tip kitaplığı IDL dökümleri ve üç boyutlu görüntüleme
+
+19 Aralık 2026'da `oleview/IDL/` altına üç tip kitaplığının **tam** IDL
+dökümü konuldu: `InfTypeLib.IDL`, `MecModTypeLib.IDL` ve `PartTypeLib.IDL`.
+Bunlar UTF-16LE kodlanmış; UTF-8'e çevrilerek okundu. Dökümler
+`oleview/` altında ve depoya girmiyor, ama sözleşmelerin tamamı artık
+tahmin edilmeden yazılabiliyor.
+
+### Üç boyutlu görüntüleme ve kamera zinciri
+
+`Viewer3D` ve kamera/bakış noktası zinciri eklendi.
+
+| Arayüz | IID | Kitaplık |
+|---|---|---|
+| `Viewer3D` | 7F8C8382-D814-0000-0280-030BA6000000 | InfTypeLib |
+| `Viewer2D` | 80BA7F3C-060B-0000-0280-030BA6000000 | InfTypeLib |
+| `Viewpoint3D` | 809B55CA-39CC-0000-0280-030BA6000000 | InfTypeLib |
+| `Viewpoint2D` | 80BA69B0-6CA4-0000-0280-030BA6000000 | InfTypeLib |
+| `Camera` | 80BA687F-12CE-0000-0280-030BA6000000 | InfTypeLib |
+| `Cameras` | 80BA682E-7C1B-0000-0280-030BA6000000 | InfTypeLib |
+| `LightSource` | 80BA67B5-BBAB-0000-0280-030BA6000000 | InfTypeLib |
+| `LightSources` | 80BA6760-FB5E-0000-0280-030BA6000000 | InfTypeLib |
+
+SDK'ya eklenenler: `Viewer.AsViewer3D()`, `Viewer.AsViewer2D()`,
+`Viewer.NewCamera()`, `Document.Cameras`, `Viewer3D` (Viewpoint3D, Translate,
+Rotate, LightSources, LightingIntensity, LightingMode, NavigationStyle,
+RenderingMode, NearLimit, FarLimit, ClippingMode, Foggy, Ground),
+`Viewer2D`, `Viewpoint3D` (GetOrigin, PutOrigin, FocusDistance,
+GetSightDirection, PutSightDirection, GetUpDirection, PutUpDirection,
+ProjectionMode, Zoom, FieldOfView), `Viewpoint2D`, `Camera`, `CameraCollection`,
+`LightSource` ve `LightSourceCollection`.
+
+Altı enum eklendi ve değerleri IDL'den okundu: `CameraType`,
+`ProjectionMode`, `LightingMode`, `NavigationStyle`, `RenderingMode` (23
+değer) ve `ClippingMode`.
+
+`Viewer` sealed olmaktan çıkarıldı; `Viewer3D` ve `Viewer2D` ondan türedi.
+Mevcut imzalar değişmedi.
+
+### Düzelme: `PartServices` bir `odl` değil, `dual` arayüz
+
+Dökümde `PartServices` şöyle tanımlı:
+
+```
+interface PartServices : AnyObject {
+    HRESULT GetSubElements([in] AnyObject* iObject, [in] long iSubElementDimension,
+                           [in] VARIANT_BOOL iDuplicates, [out, retval] References** oSubElements);
+    HRESULT GetNearSubElements(...);
+};
+```
+
+Önceki sürümde bu arayüz `InterfaceIsIUnknown` olarak bildirilmişti ve
+vtable sırası IDispatch'in dört yuvası atlandığı için kaymıştı. Bu, canlı
+sunucudaki `RPC_E_SERVERFAULT` hatasının en olası nedeni. Bildirim
+`InterfaceIsIDispatch` olarak düzeltildi ve nesne parametreleri
+`VT_DISPATCH` olarak taşınıyor.
+
+### Topoloji: `GetBoundary` yolu bulundu
+
+Döküm, `Boundary : Reference` olduğunu gösteriyor. Yani topoloji
+nesneleri (`Face`, `Edge`, `Vertex`) bilgi kitaplığındaki `Reference`
+arayüzünden türeyen sınıflar.
+
+| Arayüz | IID |
+|---|---|
+| `Boundary` | 58B6ADE0-1BAE-11D6-8060-0010B5D44AB2 |
+| `Face` | 0DD02330-1BE1-11D6-8060-0010B5D44AB2 |
+| `PlanarFace` | 1B7551D0-1BE1-11D6-8060-0010B5D44AB2 |
+| `CylindricalFace` | 29A45170-31F0-11D6-8066-0010B5D44AB2 |
+| `Edge` | 24E09FB0-1BE1-11D6-8060-0010B5D44AB2 |
+| `RectilinearTriDimFeatEdge` | 339F6470-31F1-11D6-8066-0010B5D44AB2 |
+| `Vertex` | 48CB0EE0-1BE1-11D6-8060-0010B5D44AB2 |
+
+`Shapes.GetBoundary(BSTR)` (0x60050001) ve `Sketches.GetBoundary(BSTR)`
+(0x60050002) üyeleri bir sınırı **etiketiyle** döndürüyor: `Face1`,
+`Edge2`, `Vertex3`. Bu, `PartServices` olmadan topolojiye giden yol.
+
+SDK'ya eklenenler: `ShapeCollection.GetBoundary(label)`,
+`SketchCollection.GetBoundary(label)`, `Boundary`, `Face`, `PlanarFace`,
+`CylindricalFace`, `Edge`, `RectilinearEdge` ve `Vertex`.
+
+`Boundary.AsFace()`, `AsEdge()` ve `AsVertex()` arayüz sorgusuyla ayırır.
+CATIA'nın gevşek QI davranışı burada da geçerli olabilir, bu yüzden canlı
+doğrulama yapılmadan kesin sonuç sayılmaz.
 
 ## Analiz ve ölçüm modülü
 

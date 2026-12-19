@@ -17,6 +17,7 @@ internal static class BenchmarkCommandLine
         "      --activate         Lets the probe activate a non product\n" +
         "                         document. It changes the active document\n" +
         "                         of CATIA briefly and restores it.\n" +
+        "      --demo-viewing     Runs the read only viewing demo.\n" +
         "\n" +
         "Options:\n" +
         "  -i, --iterations <n>        Measured rounds per scenario (default: 10).\n" +
@@ -46,7 +47,7 @@ internal static class BenchmarkCommandLine
         return args.Any(argument =>
             argument is "--benchmark" or "-b" or "--profile"
                 or "--probe-documents" or "--type-lib" or "--demo"
-                or "--probe-member");
+                or "--demo-viewing" or "--probe-member");
     }
 
     /// <summary>
@@ -70,6 +71,7 @@ internal static class BenchmarkCommandLine
         bool runsProfile = false;
         bool runsDocumentProbe = false;
         bool runsDemo = false;
+        bool runsViewingDemo = false;
         bool activatesNonProductDocument = false;
         string? typeLibraryPath = null;
         string? interfaceName = null;
@@ -98,6 +100,10 @@ internal static class BenchmarkCommandLine
 
                 case "--demo":
                     runsDemo = true;
+                    break;
+
+                case "--demo-viewing":
+                    runsViewingDemo = true;
                     break;
 
                 case "--activate":
@@ -263,6 +269,7 @@ internal static class BenchmarkCommandLine
             RunsProfile = runsProfile,
             RunsDocumentProbe = runsDocumentProbe,
             RunsDemo = runsDemo,
+            RunsViewingDemo = runsViewingDemo,
             ActivatesNonProductDocument = activatesNonProductDocument,
             TypeLibraryPath = typeLibraryPath,
             InterfaceName = interfaceName,

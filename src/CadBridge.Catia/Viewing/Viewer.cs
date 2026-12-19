@@ -38,12 +38,13 @@ public enum CaptureFormat
 /// <summary>
 /// Represents a viewer of a CATIA window.
 /// </summary>
-public sealed class Viewer : CatiaObject
+public class Viewer : CatiaObject
 {
     internal Viewer(
         ComSession session,
-        IComViewer com)
-        : base(session, com, nameof(IComViewer))
+        object com,
+        string name = nameof(IComViewer))
+        : base(session, com, name)
     {
     }
 
@@ -122,6 +123,55 @@ public sealed class Viewer : CatiaObject
         string value = fileName;
 
         Com.CaptureToFile((int)format, ref value);
+    }
+
+    /// <summary>
+    /// Creates a new camera for the viewer.
+    /// </summary>
+    /// <returns>The new camera.</returns>
+    public Camera NewCamera()
+    {
+        return new Camera(Session, Com.NewCamera());
+    }
+
+    /// <summary>
+    /// Returns the viewer as a three dimensional viewer.
+    /// </summary>
+    /// <returns>The three dimensional viewer.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// The viewer does not implement the CATIA Viewer3D interface.
+    /// </exception>
+    public Viewer3D AsViewer3D()
+    {
+        try
+        {
+            return new Viewer3D(Session, View<IComViewer3D>());
+        }
+        catch (InvalidCastException)
+        {
+            throw new InvalidOperationException(
+                "The viewer does not implement the CATIA Viewer3D interface.");
+        }
+    }
+
+    /// <summary>
+    /// Returns the viewer as a two dimensional viewer.
+    /// </summary>
+    /// <returns>The two dimensional viewer.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// The viewer does not implement the CATIA Viewer2D interface.
+    /// </exception>
+    public Viewer2D AsViewer2D()
+    {
+        try
+        {
+            return new Viewer2D(Session, View<IComViewer2D>());
+        }
+        catch (InvalidCastException)
+        {
+            throw new InvalidOperationException(
+                "The viewer does not implement the CATIA Viewer2D interface.");
+        }
     }
 }
 

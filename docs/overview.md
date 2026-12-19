@@ -101,11 +101,11 @@ library. "How should a BOM be grouped" is a business decision and belongs to
 the consumer. The library offers one measurable, documented rule (see the
 [BOM document](product-tree-and-bom.md)).
 
-### The public surface stays small
+### The public surface stays predictable
 
-The public surface consists of fourteen types. New members are added, never
-silently substituted into an existing signature. `Item()` behaviour, the
-one-based indices and the existing documentation are preserved.
+The public surface is grouped by area. New members are added, never silently
+substituted into an existing signature. `Item()` behaviour, the one-based
+indices and the existing documentation are preserved.
 
 ## Scope
 
@@ -121,21 +121,17 @@ querying CATIA safely and measurably.
 
 ## Public API summary
 
-| Type | Role |
+| Area | Types |
 |---|---|
-| `CatiaApplication` | Session entry point. `Connect()` and `Start()` |
-| `CatiaSessionStatistics` | Session reference tracking counters |
-| `CatiaObject` | Base of all COM objects. `Name`, `SessionStatistics` |
-| `CatiaCollection<T>` | Collection base. `Count`, `Name`, `Item(int)` |
-| `Document` | A document. `FullName`, `Path`, `Saved`, `SaveAs`, `ExportData` |
-| `DocumentCollection` | The `Documents` collection. `Add`, `Open`, `Read`, `NewFrom` |
-| `ProductDocument` | A product document. `Product`, `GetTree()` |
-| `Product` | A product or a component. `PartNumber`, `Revision`, `ReferenceProduct` |
-| `ProductCollection` | The `Products` collection. `AddComponent`, `Remove` |
-| `ProductTreeNode` | A node of the tree snapshot |
-| `ProductTreeSummary` | Tree statistics and BOM lines |
-| `ProductTreeBomEntry` | One grouped BOM line |
-| `CatiaConnectionException` | Thrown when a session cannot be established |
+| Session | `CatiaApplication`, `CatiaSessionStatistics`, `CatiaConnectionException` |
+| Base | `CatiaObject`, `CatiaCollection<T>` |
+| Documents | `Document`, `DocumentCollection`, `ProductDocument`, `PartDocument`, `Selection`, `SelectedElement` |
+| Products | `Product`, `ProductCollection`, `ProductTreeNode`, `ProductTreeSummary`, `ProductTreeBomEntry` |
+| Parts | `Part`, `Body`, `BodyCollection`, `HybridBody`, `HybridBodyCollection`, `Shape`, `ShapeCollection`, `Solid`, `ShapeInstance`, `AxisSystem`, `AxisSystemCollection`, `OriginElements`, `GeometricElement`, `GeometricElementCollection`, `GeometricType`, `Analyze`, `ShapeFactory`, `PartDesignFeature`, `PartServices`, `Position`, `Move` |
+| Geometry | `Sketch`, `SketchCollection`, `Constraint`, `ConstraintCollection`, `ConstraintType`, `ConstraintMode`, `ConstraintStatus`, `Factory2D`, `Geometry2D`, `Curve2D`, `Line2D`, `Point2D`, `Circle2D` |
+| Topology | `Boundary`, `Face`, `PlanarFace`, `CylindricalFace`, `Edge`, `RectilinearEdge`, `Vertex`, `Reference`, `ReferenceCollection` |
+| Information | `Parameter`, `ParameterCollection`, `ParameterSet`, `Relation`, `RelationCollection` |
+| Viewing | `Window`, `WindowCollection`, `Viewer`, `Viewer2D`, `Viewer3D`, `ViewerCollection`, `Viewpoint2D`, `Viewpoint3D`, `Camera`, `CameraCollection`, `LightSource`, `LightSourceCollection`, `CaptureFormat`, `CameraType`, `ProjectionMode`, `LightingMode`, `NavigationStyle`, `RenderingMode`, `ClippingMode` |
 
 ## Read next
 

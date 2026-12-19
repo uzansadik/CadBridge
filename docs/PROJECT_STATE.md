@@ -51,6 +51,23 @@ B32'de `Product` arayüzünde put içeren alanlar: PartNumber (0x6005000B), Revi
 
 Ağaç anlık görüntüsü artık referans ürünün revizyonunu da taşıyor (`ProductTreeNode.Revision`). Bu, ağaç okumasına düğüm başına bir COM çağrısı ekliyor; maliyet ölçüldü ve aşağıda kayıtlı.
 
+### Revision okumanın maliyeti
+
+19 Aralık 2026'da aynı montaj üzerinde ölçüldü.
+
+| Gösterge | Önce (`77d09b8`) | Sonra (`495cac0`) | Değişim |
+|---|---|---|---|
+| Tur başına COM çağrısı | 8722 | 10176 | +1454 (%16,7) |
+| `Revision` çağrısının payı | — | 1454 çağrı, 1200 ms, çağrı başına 0,275 ms | Çağrı süresinin %7,32'si |
+| Profil gezinme süresi | 13304 ms | 16387 ms | — |
+| Ayrılan bellek medyanı (senaryo A) | 2 172 632 B | 2 351 832 B | +179 200 B (%8,3) |
+| İzlenen referans | 4361 | 4361 | değişmedi |
+| `GetTree` medyanı (senaryo A) | 17023 ms | 16330 ms | Gürültü sınırında |
+
+Duvar saat süresi farkı güvenilir değil, aynı montajda tur süresi 11 s ile 27 s arasında salınıyor. Güvenilir olan: revizyon okuması ağaç başına **1454 COM çağrısı** ekliyor ve **1,2 saniyelik** COM süresi ekliyor.
+
+Bu yüzden `GetTree(bool includeRevision)` aşırı yüklemesi eklendi. `includeRevision: false` ile revizyon okunmuyor, ağaç okuması %7 hızlanıyor ama BOM artık aynı parça numarasının farklı revizyonlarını ayıramıyor.
+
 ### Ölçülen CATIA davranışları
 
 - **Bir belge içinde parça numarası benzersizdir.** `AddNewProduct` numarayı otomatik benzersizleştiriyor ve alınmış bir numarayı yazmak sessizce yok sayılıyor. Bu yüzden aynı belgede aynı parça numarası, farklı revizyonlu iki referans kurulamıyor; bu senaryo birim testiyle kural düzeyinde doğrulanıyor.

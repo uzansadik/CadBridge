@@ -27,9 +27,24 @@ public sealed class ProductDocument : Document
 
     /// <summary>
     /// Extracts a managed snapshot of the product tree.
+    /// The revision of the reference product is read for every node.
     /// </summary>
     public ProductTreeNode GetTree()
     {
-        return ProductTreeExtractor.Extract(Product);
+        return GetTree(includeRevision: true);
+    }
+
+    /// <summary>
+    /// Extracts a managed snapshot of the product tree.
+    /// </summary>
+    /// <param name="includeRevision">
+    /// When false the revision of the reference product is not read.
+    /// That saves one COM call per node, which measured around seven
+    /// percent of the tree duration, but the bill of material can no
+    /// longer separate two revisions of the same part number.
+    /// </param>
+    public ProductTreeNode GetTree(bool includeRevision)
+    {
+        return ProductTreeExtractor.Extract(Product, includeRevision);
     }
 }

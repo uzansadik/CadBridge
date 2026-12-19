@@ -177,6 +177,34 @@ public class ProductTreeBomTests
             ProductTreeSummary.Calculate(second).Signature);
     }
 
+    [Fact]
+    public void Bom_KeepsAnUnresolvedReferenceOnItsOwnLine()
+    {
+        var root = new ProductTreeNode(
+            "Assembly",
+            "ASM-PN",
+            new[]
+            {
+                Child("Loaded", "P1", "A"),
+                new ProductTreeNode(
+                    "NotResolved",
+                    string.Empty,
+                    Array.Empty<ProductTreeNode>()),
+            });
+
+        var summary = ProductTreeSummary.Calculate(root);
+
+        Assert.Equal(2, summary.InstanceCount);
+        Assert.Equal(2, summary.UniqueReferenceCount);
+
+        var unresolved = Assert.Single(
+            summary.BomEntries,
+            entry => entry.PartNumber.Length == 0);
+
+        Assert.Equal(1, unresolved.UsageCount);
+        Assert.Equal("NotResolved", unresolved.InstanceNames[0]);
+    }
+
     private static ProductTreeNode Child(
         string name,
         string partNumber,

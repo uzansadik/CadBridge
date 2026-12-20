@@ -53,6 +53,11 @@ internal static class Program
                 return TopologyDemoRunner.Run();
             }
 
+            if (options.ProbesServices)
+            {
+                return ServicesProbeRunner.Run();
+            }
+
             if (options.ProbeMember is not null)
             {
                 DispatchProbe.Run(options.ProbeMember);

@@ -53,6 +53,11 @@ public sealed class PartServices
         (IComPartServices)_reference.Value;
 
     /// <summary>
+    /// Gets the underlying COM object of the service.
+    /// </summary>
+    internal object RawCom => _reference.Value;
+
+    /// <summary>
     /// Gets the sub elements of a shape or a body.
     /// </summary>
     /// <param name="element">The shape or the body to inspect.</param>
@@ -72,10 +77,16 @@ public sealed class PartServices
     {
         ArgumentNullException.ThrowIfNull(element);
 
-        var references = Com.GetSubElements(
-            ToAnyObject(element),
+        var created = Com.GetSubElements(
+            element.RawCom,
             dimension,
             duplicates);
+
+        if (created is not IComCollection references)
+        {
+            throw new InvalidOperationException(
+                "CATIA did not return the collection of sub elements.");
+        }
 
         return new ReferenceCollection(_session, references);
     }
@@ -102,24 +113,19 @@ public sealed class PartServices
         ArgumentNullException.ThrowIfNull(element);
         ArgumentNullException.ThrowIfNull(nearElement);
 
-        var references = Com.GetNearSubElements(
-            ToAnyObject(element),
+        var created = Com.GetNearSubElements(
+            element.RawCom,
             dimension,
-            ToAnyObject(nearElement),
+            nearElement.RawCom,
             duplicates);
 
-        return new ReferenceCollection(_session, references);
-    }
-
-    private static IComAnyObject ToAnyObject(CatiaObject element)
-    {
-        if (element.RawCom is IComAnyObject any)
+        if (created is not IComCollection references)
         {
-            return any;
+            throw new InvalidOperationException(
+                "CATIA did not return the collection of sub elements.");
         }
 
-        throw new InvalidOperationException(
-            "The object is not a CATIA object.");
+        return new ReferenceCollection(_session, references);
     }
 
     /// <summary>

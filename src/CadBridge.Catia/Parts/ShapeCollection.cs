@@ -40,6 +40,22 @@ public sealed class ShapeCollection : CatiaCollection<Shape>
     public Shape this[int index] => Item(index);
 
     /// <summary>
+    /// Gets a shape by its name.
+    /// </summary>
+    /// <param name="name">
+    /// The name of the shape, for example the name of the feature
+    /// that created it.
+    /// </param>
+    public Shape Item(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        object value = name;
+
+        return new Shape(Session, Com.Item(ref value));
+    }
+
+    /// <summary>
     /// Gets a boundary of a shape by its label.
     /// </summary>
     /// <param name="label">

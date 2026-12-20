@@ -178,19 +178,27 @@ internal static class DispatchProbe
             try
             {
                 var elements = services.GetSubElements(
-                    (IComAnyObject)shape,
+                    shape,
                     dimension,
                     false);
 
-                Console.WriteLine(
-                    $"  Dimension {dimension}: {elements.Count} elements");
+                if (elements is not IComReferences references)
+                {
+                    Console.WriteLine(
+                        $"  Dimension {dimension}: not a reference collection");
 
-                for (int i = 1; i <= elements.Count; i++)
+                    continue;
+                }
+
+                Console.WriteLine(
+                    $"  Dimension {dimension}: {references.Count} elements");
+
+                for (int i = 1; i <= references.Count; i++)
                 {
                     object position = i;
 
                     Console.WriteLine(
-                        $"    {elements.Item(ref position).DisplayName}");
+                        $"    {references.Item(ref position).DisplayName}");
                 }
             }
             catch (COMException ex)

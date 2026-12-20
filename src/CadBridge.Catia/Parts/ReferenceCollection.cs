@@ -8,16 +8,22 @@ namespace CadBridge.Catia.Parts;
 /// <summary>
 /// Represents a collection of references to CATIA elements.
 /// </summary>
+/// <remarks>
+/// The collection is the one that the part services return. CATIA
+/// hands out an object that answers the <c>Collection</c> interface
+/// but not the <c>References</c> interface, so the item member is
+/// called with the name of the member. The call itself still goes
+/// through the DISPID of the interface, only the lookup of the
+/// member is by name.
+/// </remarks>
 public sealed class ReferenceCollection : CatiaCollection<Reference>
 {
     internal ReferenceCollection(
         ComSession session,
-        IComReferences com)
-        : base(session, com, nameof(IComReferences))
+        IComCollection com)
+        : base(session, com, nameof(IComCollection))
     {
     }
-
-    private IComReferences Com => View<IComReferences>();
 
     /// <summary>
     /// Gets a reference by its one-based CATIA index.
@@ -29,7 +35,15 @@ public sealed class ReferenceCollection : CatiaCollection<Reference>
 
         object value = index;
 
-        return new Reference(Session, Com.Item(ref value));
+        var item = LateBound.Invoke(RawCom, "Item", value);
+
+        if (item is not IComReference reference)
+        {
+            throw new InvalidOperationException(
+                "CATIA did not return the reference.");
+        }
+
+        return new Reference(Session, reference);
     }
 
     /// <summary>

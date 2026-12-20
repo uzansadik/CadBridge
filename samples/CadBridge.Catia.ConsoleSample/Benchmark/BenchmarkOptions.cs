@@ -61,6 +61,11 @@ internal sealed class BenchmarkOptions
     internal bool RunsTopologyDemo { get; init; }
 
     /// <summary>
+    /// Gets whether the part services probe runs.
+    /// </summary>
+    internal bool ProbesServices { get; init; }
+
+    /// <summary>
     /// Gets the path of the type library to inspect.
     /// It is null when the type library mode does not run.
     /// </summary>

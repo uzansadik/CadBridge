@@ -87,8 +87,6 @@ internal static class TopologyDemoRunner
 
         Console.WriteLine("  Part services: acquired");
 
-        string? firstFaceLabel = null;
-
         foreach (var dimension in new[]
         {
             SubElementDimension.Vertex,
@@ -119,12 +117,6 @@ internal static class TopologyDemoRunner
                     shown++;
 
                     Console.WriteLine($"  {element.DisplayName}");
-
-                    if (dimension == SubElementDimension.Face
-                        && firstFaceLabel is null)
-                    {
-                        firstFaceLabel = element.DisplayName;
-                    }
                 }
             }
             catch (Exception exception)
@@ -133,37 +125,43 @@ internal static class TopologyDemoRunner
             }
         }
 
-        if (firstFaceLabel is null)
-        {
-            Console.WriteLine();
-            Console.WriteLine("The body has no face.");
-
-            return 3;
-        }
-
         Console.WriteLine();
         Console.WriteLine("The boundary of the first face");
 
         try
         {
-            var boundary = body.Shapes.GetBoundary(firstFaceLabel);
+            var faces = services.GetSubElements(
+                body,
+                SubElementDimension.Face);
 
-            Console.WriteLine($"  boundary : {boundary.DisplayName}");
+            var reference = faces.Item(1);
+
+            Console.WriteLine($"  display name : {reference.DisplayName}");
+
+            var boundary = reference.AsBoundary();
+
+            Console.WriteLine($"  is a boundary : {boundary is not null}");
+
+            if (boundary is null)
+            {
+                return 0;
+            }
 
             var planar = boundary.AsFace()?.AsPlanarFace();
 
             if (planar is not null)
             {
                 Console.WriteLine(
-                    $"  origin : {string.Join(", ", planar.GetOrigin())}");
+                    "  origin : " +
+                    string.Join(", ", planar.GetOrigin()));
 
                 Console.WriteLine(
-                    $"  first axis : " +
-                    $"{string.Join(", ", planar.GetFirstAxis())}");
+                    "  first axis : " +
+                    string.Join(", ", planar.GetFirstAxis()));
 
                 Console.WriteLine(
-                    $"  second axis : " +
-                    $"{string.Join(", ", planar.GetSecondAxis())}");
+                    "  second axis : " +
+                    string.Join(", ", planar.GetSecondAxis()));
             }
 
             var cylindrical = boundary.AsFace()?.AsCylindricalFace();
@@ -171,23 +169,12 @@ internal static class TopologyDemoRunner
             if (cylindrical is not null)
             {
                 Console.WriteLine(
-                    $"  origin : {string.Join(", ", cylindrical.GetOrigin())}");
+                    "  origin : " +
+                    string.Join(", ", cylindrical.GetOrigin()));
 
                 Console.WriteLine(
-                    $"  direction : " +
-                    $"{string.Join(", ", cylindrical.GetDirection())}");
-            }
-
-            var rectilinear = boundary.AsEdge()?.AsRectilinearEdge();
-
-            if (rectilinear is not null)
-            {
-                Console.WriteLine(
-                    $"  origin : {string.Join(", ", rectilinear.GetOrigin())}");
-
-                Console.WriteLine(
-                    $"  direction : " +
-                    $"{string.Join(", ", rectilinear.GetDirection())}");
+                    "  direction : " +
+                    string.Join(", ", cylindrical.GetDirection()));
             }
         }
         catch (Exception exception)

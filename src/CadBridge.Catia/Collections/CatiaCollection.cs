@@ -56,6 +56,11 @@ public abstract class CatiaCollection<T> : IEnumerable<T>
     }
 
     /// <summary>
+    /// Gets the underlying COM object of the collection.
+    /// </summary>
+    internal object RawCom => _reference.Value;
+
+    /// <summary>
     /// Returns an enumerator for the collection.
     /// </summary>
     public IEnumerator<T> GetEnumerator()

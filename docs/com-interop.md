@@ -95,6 +95,39 @@ as `odl, dual, oleautomation`, so it is callable through IDispatch. The
 contract had been written as an old style vtable interface, which skipped
 the four slots of IDispatch and shifted every call by that amount.
 
+### Two rules of the .NET COM binder
+
+The binder of .NET is stricter than COM itself. Two rules cost real time
+to find.
+
+**A return type cannot be an interface that the object does not
+implement.** The member `GetSubElements` of the part services returns a
+collection of references. Declaring that collection as the return type
+of the contract fails with `DISP_E_PARAMNOTFOUND` before the call even
+reaches CATIA:
+
+```
+System.OleAutBinder.ChangeType(Object value, Type type, CultureInfo cultureInfo)
+System.RuntimeType.ForwardCallToInvokeMember(...)
+```
+
+The binder converts the returned object into the declared type and it
+cannot do that for a COM interface. Declaring the return type as `object`
+and casting the result in the wrapper works.
+
+**An argument may be `object` or an interface the object already
+implements.** The same `ChangeType` call runs for the arguments. It does
+nothing when the argument is already of the declared type, so `object` and
+a typed interface both pass.
+
+**A member can be reached without its interface.** Some CATIA objects
+answer the collection interface but not their own interface. The
+collection of references that the part services return is such an object:
+a query for the references interface fails with `E_NOINTERFACE`. The
+`Item` member is still on the object and still has its DISPID, so the
+library calls that one member by name. The public API stays strongly
+typed; only this single place calls a member by name.
+
 ## The contracts
 
 | Contract | IID | Scope |

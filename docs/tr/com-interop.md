@@ -93,6 +93,38 @@ oleautomation` olarak tanımlı, yani IDispatch üzerinden çağrılabilir.
 Sözleşme eski tip vtable arayüzü olarak yazılmıştı; bu, IDispatch'in dört
 yuvasını atlayıp her çağrıyı o kadar kaydırıyordu.
 
+### .NET COM bağlayıcısının iki kuralı
+
+.NET'in bağlayıcısı COM'un kendisinden daha katı. İki kural gerçek zaman
+ harcayarak bulundu.
+
+**Dönüş tipi, nesnenin uygulamadığı bir arayüz olamaz.** Parça servislerinin
+`GetSubElements` üyesi bir referans koleksiyonu döndürüyor. Bu koleksiyon
+sözleşmenin dönüş tipi olarak yazıldığında çağrı **CATIA'ya ulaşmadan**
+`DISP_E_PARAMNOTFOUND` ile düşüyor:
+
+```
+System.OleAutBinder.ChangeType(Object value, Type type, CultureInfo cultureInfo)
+System.RuntimeType.ForwardCallToInvokeMember(...)
+```
+
+Bağlayıcı dönen nesneyi bildirilen tipe çeviriyor ve bir COM arayüzü için
+bunu yapamıyor. Dönüş tipini `object` yapıp sonucu sarmalayıcıda çevirmek
+çalışıyor.
+
+**Argüman `object` ya da nesnenin zaten uyguladığı bir arayüz olabilir.**
+Aynı `ChangeType` çağrısı argümanlar için de çalışıyor. Argüman zaten
+bildirilen tipteyse hiç dokunmuyor; bu yüzden `object` ve tipli arayüz
+ikisi de geçiyor.
+
+**Bir üye, arayüzü olmadan da çağrılabilir.** Bazı CATIA nesneleri kendi
+arayüzünü değil, koleksiyon arayüzünü yanıtlıyor. Parça servislerinin
+döndürdüğü referans koleksiyonu böyle bir nesne: referans arayüzüne yapılan
+sorgu `E_NOINTERFACE` ile başarısız oluyor. `Item` üyesi yine nesnenin
+üzerinde ve DISPID'si yine duruyor, bu yüzden kütüphane o tek üyeyi adıyla
+çağırıyor. Public API strongly typed kalıyor; yalnızca bu tek yer adla
+çağırıyor.
+
 ## Sözleşmeler
 
 | Sözleşme | IID | Kapsam |

@@ -476,17 +476,83 @@ Doğru sıra: `GetSubElements` → `Reference.DisplayName` → `GetBoundary`.
 
 ### Canlı CATIA B32'de ölçülen sonuç
 
+20 Aralık 2026'da, hazırlanan `Box.CATPart` üzerinde ölçüldü.
+
 | İşlem | Sonuç |
 |---|---|
 | `GetItem("CATPartServices")` | Servis nesnesi elde edildi |
 | `GetItem` bilinmeyen ad | `NotImplementedException` — "The method GetItem failed" |
 | `CreateReferenceFromGeometry(shape)` | Çalışıyor, `DisplayName` = şeklin adı |
-| `CreateReferenceFromBRepName("Face1", shape)` | `ArgumentException` — "The method CreateReferenceFromBRepName failed" |
-| `GetSubElements(gövde, boyut)` | Çalışıyor |
-| `GetSubElements(şekil, boyut)` | "Type mismatch between source and destination types" |
+| `GetSubElements(gövde, Vertex)` | **8** (kutu) |
+| `GetSubElements(gövde, Edge)` | **12** (kutu) |
+| `GetSubElements(gövde, Face)` | **6** (kutu) |
+| `GetSubElements(şekil, boyut)` | Çalışıyor, gövdeyle aynı sayılar |
+| `Reference.DisplayName` | "Vertex of Pad.1", "Edge of Pad.1", "Face of Pad.1" |
+| `GetBoundary("Face of Pad.1")` | E_FAIL (0x80004005) |
+| `CreateReferenceFromBRepName("Face of Pad.1", shape)` | `ArgumentException` |
 
-Son satır bir marshalling sorunudur, lisans sorunu değil. Gövde yolu
-çalıştığı için API gövdeyi esas alır.
+**Sayılar kutu geometrisiyle birebir tutuyor:** 8 köşe, 12 kenar, 6 yüz.
+
+### İki marshalling kısıtı
+
+**Dönüş tipi arayüz olamaz.** `GetSubElements` dönerken `References`
+arayüzü yazıldığında çağrı **sunucuya ulaşmadan** `DISP_E_PARAMNOTFOUND`
+(0x80020005) ile düşüyor. .NET'in COM bağlayıcısı dönen nesneyi istediğiniz
+arayüze çeviremez; yalnızca nesnenin zaten uyguladığı arayüzlere çevirebilir.
+Bu yüzden dönüş tipi `object` oldu ve sarmalayıcı sonucu kendisi çeviriyor.
+
+**Argüman tipi `object` ya da arayüz olabilir.** `OleAutBinder.ChangeType`
+çağrısı, argümanın zaten arayüzü uyguladığı durumda hiç dokunmuyor.
+
+### CATIA'nın eksik QI davranışı
+
+`GetSubElements` dönen koleksiyon, `References` arayüzünü (2636C5B8)
+**uygulamıyor** — `E_NOINTERFACE` (0x80004002) veriyor. Sadece taban
+`Collection` arayüzünü (91D1D553) uyguluyor.
+
+Bu yüzden `Item` üyesi erken bağlı bir arayüzle çağrılamıyor. SDK'da
+`Interop/LateBound.cs` yardımcısı üyeyi **adıyla** çağırıyor; CATIA
+tarafında çağrı yine DISPID üzerinden gidiyor, sadece üyenin adıyla
+bulunuyor. Public API strongly typed kaldı; sadece bu tek yer adla
+çağırıyor.
+
+### `GetBoundary` etiketi hâlâ bilinmiyor
+
+Yardım dosyası etiketin `Reference.DisplayName` olduğunu söylüyor, ama
+`"Face of Pad.1"` reddediliyor (E_FAIL). BRep adı biçimi CATIA'nın kendi
+makrolarında görünüyor:
+
+```
+REdge:(Edge:(Face:(Brp:(Pad.1;0:(Brp:(Sketch.1;1)));None:());Face:(Brp:(Pad.1;0:(Brp:(Sketch.1;2)));None:());None:(Limits1:();Limits2:()));WithTemporaryBody;WithoutBuildError;WithSelectingFeatureSupport)
+```
+
+Bu, `CreateReferenceFromBRepName` için gereken BRep adı. Elle üretilemez;
+CATIA'nın ürettiği bir dize. `GetBoundary`nin beklediği etiketin bu biçimde
+olup olmadığı henüz ölçülmedi. Bir sonraki deneme `SketchPlane.CATPart`
+(Geometrical Set) üzerinde yapılacak.
+
+### Üç boyutlu görüntüleme canlı doğrulaması
+
+20 Aralık 2026'da, hazırlanan `Assembly.CATProduct` üzerinde
+`--demo-viewing` ile ölçüldü. Her üye doğru çalıştı.
+
+| Gösterge | Değer |
+|---|---|
+| Kamera sayısı | 7, hepsi üç boyutlu (iso, front, back, left, right, top, bottom) |
+| Görüntüleyici | 1869 x 964 |
+| Near / far limit | 118,569 / 225,876 |
+| Aydınlatma yoğunluğu | 0,33 |
+| Aydınlatma modu | InfiniteLightSource |
+| Görüntüleme modu | ShadingWithEdges |
+| Gezinme stili | Examine |
+| Kırpma modu | Clear |
+| Işık kaynağı | 1 |
+| Bakış noktası kökeni | 145,17 / 58,21 / 97,82 |
+| Bakış yönü | −0,823 / −0,368 / −0,433 |
+| Yukarı yön | −0,394 / −0,178 / 0,901 |
+| Odak uzaklığı | 172,22 |
+| Görüş açısı | 13,5° |
+| İzleme | Cylindrical |
 
 ### CATIA'nın hata tipleri karışık
 

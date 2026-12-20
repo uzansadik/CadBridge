@@ -220,9 +220,8 @@ foreach (var parameter in part.Parameters)
 ### The topology of a shape
 
 The part services enumerate the faces, edges and vertices of a body. Every
-item is a reference whose `DisplayName` is the **generic naming label** of
-the boundary. That label is what the `GetBoundary` member of a shape
-collection expects.
+item is a reference whose `DisplayName` is the generic naming label of the
+boundary, for example "Face of Pad.1".
 
 ```csharp
 var body = part.Bodies.Item(1);
@@ -233,41 +232,23 @@ var faces = services.GetSubElements(body, SubElementDimension.Face);
 
 Console.WriteLine($"{faces.Count} faces");
 
-// The label is not "Face1" but a generic naming label.
-string label = faces.Item(1).DisplayName;
-
-var boundary = body.Shapes.GetBoundary(label);
-
-Console.WriteLine(boundary.DisplayName);
-
-var planar = boundary.AsFace()?.AsPlanarFace();
-
-if (planar is not null)
+foreach (var face in faces)
 {
-    Console.WriteLine(string.Join(", ", planar.GetOrigin()));
-    Console.WriteLine(string.Join(", ", planar.GetFirstAxis()));
-    Console.WriteLine(string.Join(", ", planar.GetSecondAxis()));
+    Console.WriteLine(face.DisplayName);
 }
 
-var edge = services
-    .GetSubElements(body, SubElementDimension.Edge)
-    .Item(1)
-    .AsBoundary()?
-    .AsEdge()?
-    .AsRectilinearEdge();
+var edges = services.GetSubElements(body, SubElementDimension.Edge);
 
-if (edge is not null)
-{
-    Console.WriteLine(string.Join(", ", edge.GetOrigin()));
-    Console.WriteLine(string.Join(", ", edge.GetDirection()));
-}
+var vertices = services.GetSubElements(body, SubElementDimension.Vertex);
 ```
 
-`AsFace()`, `AsEdge()` and `AsVertex()` return `null` when the boundary is of
-another kind. The `PlanarFace`, `CylindricalFace` and `RectilinearEdge`
-members return `null` when the geometry has another shape.
-
 `SubElementDimension` counts from zero: `Vertex`, `Edge` and `Face`.
+
+The geometry of a single boundary is a separate step. The `GetBoundary`
+member of a shape collection takes the label of the boundary, and CATIA
+only accepts a form of it that this library does not know yet. The
+`Boundary`, `Face`, `PlanarFace`, `CylindricalFace`, `Edge`,
+`RectilinearEdge` and `Vertex` wrappers are in place for it.
 
 ## Viewing
 

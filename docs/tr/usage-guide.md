@@ -245,6 +245,42 @@ var vertices = services.GetSubElements(body, SubElementDimension.Vertex);
 
 `SubElementDimension` sıfırdan başlar: `Vertex`, `Edge` ve `Face`.
 
+### Tek bir sınıra referans almak
+
+Bir sınıra **BRep adıyla** referans alınabiliyor. Ad, CATIA'nın kendi
+makrolarında kullandığı addır.
+
+```csharp
+var part = document.AsPartDocument().Part;
+
+var body = part.Bodies.Item(1);
+
+// Bağlam, sınırın ait olduğu özelliktir.
+var context = body.Shapes.Item("Pad.1");
+
+const string Edge =
+    "REdge:(Edge:(Face:(Brp:(Pad.1;0:(Brp:(Sketch.1;1)));None:());" +
+    "Face:(Brp:(Pad.1;0:(Brp:(Sketch.1;2)));None:());" +
+    "None:(Limits1:();Limits2:()));WithTemporaryBody;" +
+    "WithoutBuildError;WithSelectingFeatureSupport)";
+
+const string Face =
+    "FSur:(Face:(Brp:(Pad.1;2);None:();Cf9:());" +
+    "WithTemporaryBody;WithoutBuildError;" +
+    "WithInitialFeatureSupport;MonoFond;" +
+    "MFBRepVersion_CXR3_SP2)";
+
+var edge = part.CreateReferenceFromBRepName(Edge, context);
+var face = part.CreateReferenceFromBRepName(Face, context);
+
+Console.WriteLine(edge!.DisplayName);
+Console.WriteLine(face!.DisplayName);
+```
+
+CATIA **normalize edilmiş** bir adla yanıt veriyor: boş parantezlerin
+içine kenar için `Cf8:`, yüz için `Cf9:` geliyor ve ad geometri çekirdeğinin
+sürümüyle bitiyor. Normalize edilmiş ad yeniden etiket olarak kullanılabilir.
+
 Tek bir sınırın geometrisi ayrı bir adım ve CATIA V5 B32'de **yok**. Şekil
 koleksiyonunun `GetBoundary` üyesi sınırın etiketini alıyor ve CATIA
 ölçülen bütün etiketleri reddediyor. Servislerin döndürdüğü referanslar da

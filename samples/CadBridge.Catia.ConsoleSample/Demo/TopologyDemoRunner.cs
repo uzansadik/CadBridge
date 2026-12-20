@@ -1,6 +1,7 @@
 using CadBridge.Catia.ConsoleSample.Benchmark;
 using CadBridge.Catia.Documents;
 using CadBridge.Catia.Parts;
+using CadBridge.Catia.Sketches;
 using CadBridge.Catia.Topology;
 
 namespace CadBridge.Catia.ConsoleSample.Demo;
@@ -225,7 +226,88 @@ internal static class TopologyDemoRunner
             }
         }
 
+        ProbeSketches(part, body);
+
         return 0;
+    }
+
+    private static void ProbeSketches(Part part, Body body)
+    {
+        Console.WriteLine();
+        Console.WriteLine("The sketches of the part");
+
+        var collections = new List<SketchCollection>();
+
+        var bodySketches = body.Sketches;
+
+        Console.WriteLine($"  the body has {bodySketches.Count} sketches");
+
+        if (bodySketches.Count > 0)
+        {
+            collections.Add(bodySketches);
+        }
+
+        foreach (var hybrid in part.HybridBodies)
+        {
+            var hybridSketches = hybrid.HybridSketches;
+
+            Console.WriteLine(
+                $"  '{hybrid.Name}' has {hybridSketches.Count} hybrid sketches");
+
+            if (hybridSketches.Count > 0)
+            {
+                collections.Add(hybridSketches);
+            }
+        }
+
+        foreach (var collection in collections)
+        {
+            var labels = new List<string>();
+
+            CollectSketchLabels(collection, labels);
+
+            for (int index = 1; index <= collection.Count; index++)
+            {
+                labels.Add(collection.Item(index).Name);
+            }
+
+            foreach (string label in labels)
+            {
+                try
+                {
+                    var boundary = collection.GetBoundary(label);
+
+                    Console.WriteLine(
+                        $"  '{label}' -> {boundary.DisplayName}");
+                }
+                catch (Exception exception)
+                {
+                    Console.WriteLine(
+                        $"  '{label}' -> {Describe(exception)}");
+                }
+            }
+        }
+    }
+
+    private static void CollectSketchLabels(
+        SketchCollection sketches,
+        List<string> labels)
+    {
+        for (int index = 1; index <= sketches.Count; index++)
+        {
+            var sketch = sketches.Item(index);
+
+            Console.WriteLine($"    sketch '{sketch.Name}'");
+
+            foreach (var element in sketch.GeometricElements)
+            {
+                labels.Add(element.Name);
+
+                Console.WriteLine(
+                    $"      element '{element.Name}' " +
+                    $"type {element.GeometricType}");
+            }
+        }
     }
 
     private static string Describe(Exception exception)

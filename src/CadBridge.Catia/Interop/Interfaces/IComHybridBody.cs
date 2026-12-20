@@ -44,4 +44,11 @@ internal interface IComHybridBody
         [return: MarshalAs(UnmanagedType.Interface)]
         get;
     }
+
+    [DispId(0x60050004)]
+    IComSketches HybridSketches
+    {
+        [return: MarshalAs(UnmanagedType.Interface)]
+        get;
+    }
 }

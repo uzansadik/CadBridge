@@ -118,7 +118,9 @@ internal static class ServicesProbeRunner
                     });
             }
 
-            ProbeLabels(part, body, shapes.Item(1));
+            ProbeLabels(part, body, shapes);
+
+            ProbeBrepNames(part, body, shapes);
         }
         finally
         {
@@ -128,7 +130,7 @@ internal static class ServicesProbeRunner
         return 0;
     }
 
-    private static void ProbeLabels(Part part, Body body, Shape shape)
+    private static void ProbeLabels(Part part, Body body, ShapeCollection shapes)
     {
         Console.WriteLine();
         Console.WriteLine("The labels of the boundaries");
@@ -155,6 +157,8 @@ internal static class ServicesProbeRunner
 
         ProbeHybridShapes(part);
 
+        ProbeBrepNames(part, body, shapes);
+
         foreach (string label in new[]
         {
             "Face",
@@ -172,7 +176,9 @@ internal static class ServicesProbeRunner
 
             Try(
                 $"CreateReferenceFromBRepName('{label}')",
-                () => part.CreateReferenceFromBRepName(label, shape));
+                () => part.CreateReferenceFromBRepName(
+                    label,
+                    shapes.Item(1)));
 
             Try(
                 $"GetBoundary('{label}')",
@@ -214,6 +220,133 @@ internal static class ServicesProbeRunner
                 $"the boundary of the hybrid shape '{label}'",
                 () => hybridShapes.GetBoundary(label));
         }
+    }
+
+    private static void ProbeBrepNames(
+        Part part,
+        Body body,
+        ShapeCollection shapes)
+    {
+        Console.WriteLine();
+        Console.WriteLine("The BRep names of the CATIA macro");
+
+        // The string is taken from the macro that CATIA ships with
+        // the documentation, the edge fillet use case. It names the
+        // pad Pad.1 and the sketch Sketch.1 of the part.
+        const string Edge =
+            "REdge:(Edge:(Face:(Brp:(Pad.1;0:(Brp:(Sketch.1;1)));None:());"
+            + "Face:(Brp:(Pad.1;0:(Brp:(Sketch.1;2)));None:());"
+            + "None:(Limits1:();Limits2:()));"
+            + "WithTemporaryBody;WithoutBuildError;"
+            + "WithSelectingFeatureSupport";
+
+        const string Face =
+            "FSur:(Face:(Brp:(Pad.1;2);None:();Cf9:());"
+            + "WithTemporaryBody;WithoutBuildError;"
+            + "WithInitialFeatureSupport;MonoFond;"
+            + "MFBRepVersion_CXR13)";
+
+        const string FaceSp2 =
+            "FSur:(Face:(Brp:(Pad.1;2);None:();Cf9:());"
+            + "WithTemporaryBody;WithoutBuildError;"
+            + "WithInitialFeatureSupport;MonoFond;"
+            + "MFBRepVersion_CXR3_SP2)";
+
+        Shape? context = null;
+
+        try
+        {
+            context = shapes.Item("Pad.1");
+        }
+        catch (Exception exception)
+        {
+            Console.WriteLine($"  no Pad.1 : {exception.Message}");
+        }
+
+        foreach (string name in new[] { Edge, Face, FaceSp2 })
+        {
+            Console.WriteLine($"  {name[..Math.Min(name.Length, 40)]}...");
+
+            if (context is not null)
+            {
+                Try(
+                    "  CreateReferenceFromBRepName",
+                    () => part.CreateReferenceFromBRepName(name, context));
+
+                ProbeCreatedReference(part, body, name, context);
+            }
+
+            Try(
+                "  GetBoundary",
+                () => body.Shapes.GetBoundary(name));
+        }
+    }
+
+    private static void ProbeCreatedReference(
+        Part part,
+        Body body,
+        string brepName,
+        Shape context)
+    {
+        Reference? reference;
+
+        try
+        {
+            reference = part.CreateReferenceFromBRepName(brepName, context);
+        }
+        catch (Exception exception)
+        {
+            Console.WriteLine($"    the reference failed : {exception.Message}");
+
+            return;
+        }
+
+        if (reference is null)
+        {
+            Console.WriteLine("    the reference is null");
+
+            return;
+        }
+
+        Console.WriteLine($"    display name : {reference.DisplayName}");
+        Console.WriteLine($"    name : {reference.Name}");
+
+        object raw = reference.RawCom;
+
+        Console.WriteLine($"    is IComBoundary : {raw is IComBoundary}");
+        Console.WriteLine($"    is IComFace : {raw is IComFace}");
+        Console.WriteLine($"    is IComEdge : {raw is IComEdge}");
+        Console.WriteLine(
+            $"    is IComRectilinearEdge : {raw is IComRectilinearEdge}");
+
+        if (raw is IComRectilinearEdge edge)
+        {
+            Try(
+                "    the origin of the edge",
+                () =>
+                {
+                    object[] buffer = new object[3];
+
+                    edge.GetOrigin(ref buffer);
+
+                    return string.Join(", ", buffer);
+                });
+
+            Try(
+                "    the direction of the edge",
+                () =>
+                {
+                    object[] buffer = new object[3];
+
+                    edge.GetDirection(ref buffer);
+
+                    return string.Join(", ", buffer);
+                });
+        }
+
+        Try(
+            "    GetBoundary with the display name",
+            () => body.Shapes.GetBoundary(reference.DisplayName));
     }
 
     private static void ProbeInterfaces(Reference reference)

@@ -563,26 +563,40 @@ referanslar üzerinden **erişilemez**.
 `GetBoundary` yolu da ölçülen bütün etiketlerde başarısız (E_FAIL,
 0x80004005): `"Face1"`, `"Edge1"`, `"Vertex1"`, `"Face"`, `"Face.1"`,
 `"Edge.1"`, `"Vertex.1"`, `"Pad.1"`, `"Face of Pad.1"`,
-`"the face of Pad.1"`, `"face of pad.1"`, `"Face1 of Pad.1"`.
-`CreateReferenceFromName` E_FAIL, `CreateReferenceFromBRepName`
-`ArgumentException` veriyor.
+`"the face of Pad.1"`, `"face of pad.1"`, `"Face1 of Pad.1"`, sketch'in
+eleman adları ("Line.1", "Point.1", "Circle.1"), sketch'in adı ("Sketch.1")
+ve **normalize edilmiş BRep adının kendisi**.
+`CreateReferenceFromName` de GenericNaming etiketini kabul etmiyor
+(E_FAIL).
 
-Üçü de CATIA'nın **GenericNaming** servisine bağlı ve üçü de aynı sonucu
-veriyor. CATIA V5 B32 kurulumunda bu servis çalışmıyor gibi görünüyor.
-Yardım dosyasının gösterdiği BRep adı biçimi de elle üretilemiyor:
+### BRep adıyla referans almak çalışıyor
 
-```
-REdge:(Edge:(Face:(Brp:(Pad.1;0:(Brp:(Sketch.1;1)));None:());Face:(Brp:(Pad.1;0:(Brp:(Sketch.1;2)));None:());None:(Limits1:();Limits2:()));WithTemporaryBody;WithoutBuildError;WithSelectingFeatureSupport)
-```
+CATIA'nın kendi makrolarındaki ad biçimi bulundu ve
+`Part.CreateReferenceFromBRepName` **çalışıyor**:
 
-Bu, `CreateReferenceFromBRepName` için gereken ad; CATIA'nın kendi
-makrolarında geçiyor, üretmek için geometri bilgisi gerekiyor.
+| Öğe | Biçim |
+|---|---|
+| Kenar | `REdge:(Edge:(Face:(Brp:(Pad.1;0:(Brp:(Sketch.1;1)));None:());Face:(Brp:(Pad.1;0:(Brp:(Sketch.1;2)));None:());None:(Limits1:();Limits2:()));WithTemporaryBody;WithoutBuildError;WithSelectingFeatureSupport)` |
+| Yüz | `FSur:(Face:(Brp:(Pad.1;2);None:();Cf9:());WithTemporaryBody;WithoutBuildError;WithInitialFeatureSupport;MonoFond;MFBRepVersion_CXR3_SP2)` |
 
-**Sonuç:** sınırın **sayımı ve adı** okunabiliyor, sınırın **geometrisi**
-okunamıyor. `Boundary`, `Face`, `PlanarFace`, `CylindricalFace`, `Edge`,
-`RectilinearEdge` ve `Vertex` sarmalayıcıları hazır; bir etiket biçimi
-bulunduğunda ya da CATIA'nın GenericNaming servisi çalıştığında
-devreye girecekler.
+Kaynaklar CATIA'nın kendi yardım dosyasındaki makrolar:
+`V5Automation.chm` → `online/CAAScdPriUseCases/macros/CAAPriCreateEdgeFillet.CATScript`
+(kenar) ve `CAAPriChangeHole.catvba` (yüz).
+
+**CATIA adı normalize ediyor.** Girdiğimiz kenarda `None:()` vardı, dönen
+adda `None:();Cf8:()` oldu ve sona `;MFBRepVersion_CXR3_SP2` eklendi. Yüz
+adında da aynı: `None:()` → `None:();Cf9:()`, sürüm sonuna eklendi.
+Dönen referansın `Name` değeri CATIA'nın otomatik adı: "CATIAReference16".
+
+**Sonuç:** sınırın **sayımı** ve **adı** okunabiliyor, sınırı **BRep adıyla
+referans almak** mümkün, sınırın **geometrisi** okunamıyor.
+`Boundary`, `Face`, `PlanarFace`, `CylindricalFace`, `Edge`,
+`RectilinearEdge` ve `Vertex` sarmalayıcıları hazır; çalışan bir
+`GetBoundary` etiketi bulunduğunda devreye girecekler.
+
+**Bu, ShapeFactory'nin yazma yollarını da açar:** fillet, pocket ve
+benzeri özellikler bir `Reference` bekliyor ve bu referans artık
+`CreateReferenceFromBRepName` ile üretilebiliyor.
 
 ### Üç boyutlu görüntüleme canlı doğrulaması
 

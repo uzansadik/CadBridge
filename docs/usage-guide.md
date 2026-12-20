@@ -244,6 +244,43 @@ var vertices = services.GetSubElements(body, SubElementDimension.Vertex);
 
 `SubElementDimension` counts from zero: `Vertex`, `Edge` and `Face`.
 
+### A reference to a single boundary
+
+A boundary can be referenced by its **BRep name**. The name is the one
+that CATIA uses in its own macros.
+
+```csharp
+var part = document.AsPartDocument().Part;
+
+var body = part.Bodies.Item(1);
+
+// The context is the feature the boundary belongs to.
+var context = body.Shapes.Item("Pad.1");
+
+const string Edge =
+    "REdge:(Edge:(Face:(Brp:(Pad.1;0:(Brp:(Sketch.1;1)));None:());" +
+    "Face:(Brp:(Pad.1;0:(Brp:(Sketch.1;2)));None:());" +
+    "None:(Limits1:();Limits2:()));WithTemporaryBody;" +
+    "WithoutBuildError;WithSelectingFeatureSupport)";
+
+const string Face =
+    "FSur:(Face:(Brp:(Pad.1;2);None:();Cf9:());" +
+    "WithTemporaryBody;WithoutBuildError;" +
+    "WithInitialFeatureSupport;MonoFond;" +
+    "MFBRepVersion_CXR3_SP2)";
+
+var edge = part.CreateReferenceFromBRepName(Edge, context);
+var face = part.CreateReferenceFromBRepName(Face, context);
+
+Console.WriteLine(edge!.DisplayName);
+Console.WriteLine(face!.DisplayName);
+```
+
+CATIA answers with a **normalised** name: the empty brackets carry a
+`Cf8:` for an edge and a `Cf9:` for a face, and the name ends with the
+version of the geometry kernel. The normalised name can be used as a
+label again.
+
 The geometry of a single boundary is a separate step, and it is not
 available on CATIA V5 B32. The `GetBoundary` member of a shape
 collection takes the label of the boundary, and CATIA refuses every

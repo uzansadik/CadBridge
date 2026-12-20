@@ -1,5 +1,6 @@
 using CadBridge.Catia.Interop;
 using CadBridge.Catia.Interop.Interfaces;
+using CadBridge.Catia.Sketches;
 
 namespace CadBridge.Catia.Parts;
 
@@ -44,4 +45,11 @@ public sealed class HybridBody : CatiaObject
     /// </summary>
     public HybridShapeCollection HybridShapes =>
         new HybridShapeCollection(Session, Com.HybridShapes);
+
+    /// <summary>
+    /// Gets the sketches of the hybrid body.
+    /// A sketch of a geometrical set is a hybrid sketch.
+    /// </summary>
+    public SketchCollection HybridSketches =>
+        new SketchCollection(Session, Com.HybridSketches);
 }

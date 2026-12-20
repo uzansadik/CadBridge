@@ -12,7 +12,29 @@ En önemli bulgu: `GetTree` süresinin **%99,97'si COM çağrılarının içinde
 
 Bellek tarafında her `GetTree` tam olarak **8722 referans** izlemeye alır. Senaryo A'da oturumun referans listesi tur başına 8722 ile büyür, 61060'a kadar çıkar ve sıkıştırma ile temizlenir. Senaryo B'de her tur yeni oturum açıldığı için birikim olmuyor, sayaç sabit 8728'de kalır.
 
-Sıradaki iş, 4. adımın kalanı: üç boyutlu görüntüleme ve kamera zinciri ile topoloji modülü. Bu ikisi de aşağıdaki "Tip kitaplığı IDL dökümleri" bölümünde kod olarak yazıldı; canlı CATIA doğrulaması bekliyor.
+Sıradaki iş, 4. adımın kalanı: ShapeFactory'nin yazma yolları ve NuGet
+yayını. Üç boyutlu görüntüleme, kamera zinciri ve topoloji modülü yazıldı
+ve canlı CATIA B32'de doğrulandı.
+
+## Depo geçmişi temizliği
+
+19 Aralık 2026'da ilk günlerin notlarında bir müşteri dosyasının adı
+kalıntı olarak duruyordu. Ad çalışma ağacından silindi ve `main` dalının
+**tamamı** yeniden yazıldı, böylece ad hiçbir commit'te kalmadı.
+
+Yeniden yazma sonrası:
+
+- `main` dalındaki 45 commit'in tamamı yeni hash aldı.
+- Dokümanlardaki commit atıfları yeni hash'lere güncellendi.
+- `refs/original` yedekleri silindi, reflog süresi doldu, nesneler toplandı.
+- `origin/main` force-push ile güncellendi.
+- Eski commit artık sunucuda da bulunamıyor: `git fetch origin 9ceb2b3`
+  "couldn't find remote ref" döndürüyor.
+
+**Depoya hiçbir müşteri verisi girmiyor.** Denetim sonucu: parça numarası
+kalıbı yok, gerçek CAD dosyası adı yok, mutlak dosya yolu yok. Ölçüm
+raporları yalnızca sayı, süre ve ağaç imzası taşıyor. `cad/` klasörü
+test verisi için ama `.gitignore` içinde ve depoya girmiyor.
 
 ## Parça modülü
 
@@ -132,6 +154,11 @@ dışarı çıkmaz.
 `docs/` altında, kütüphaneyi baştan anlatan ve internette yayımlanabilir bir
 belge seti oluşturuldu. İngilizce set kök dizinde, Türkçe karşılıkları
 `docs/tr/` altında.
+
+Belge seti artık **GitHub Pages** üzerinden de yayımlanıyor. `docs/` klasörü
+Jekyll kaynağı; `.github/workflows/pages.yml` işi siteyi kurup dağıtıyor.
+`PROJECT_STATE.md` ve `ROADMAP.md` geliştirme sürecinin iç notlarıdır,
+yayınlanan sitenin parçası değildirler.
 
 | Belge | İngilizce | Türkçe |
 |---|---|---|

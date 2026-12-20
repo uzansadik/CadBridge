@@ -99,3 +99,12 @@ Currently under active development.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+CATIA is a product of Dassault Systemes. This library is not made by or
+affiliated with Dassault Systemes, and the MIT license covers only the
+code of this library. It contains no CATIA binary, type library or
+documentation. A licensed CATIA V5 installation is required to use it.
+
+The library declares the COM interfaces of CATIA by hand. Distributing
+those declarations is a matter for the license agreement of the person
+who publishes the package.

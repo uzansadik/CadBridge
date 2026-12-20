@@ -193,7 +193,7 @@ Ağaç anlık görüntüsü artık referans ürünün revizyonunu da taşıyor (
 
 19 Aralık 2026'da aynı montaj üzerinde ölçüldü.
 
-| Gösterge | Önce (`77d09b8`) | Sonra (`495cac0`) | Değişim |
+| Gösterge | Önce (`699d2f9`) | Sonra (`9e0ad50`) | Değişim |
 |---|---|---|---|
 | Tur başına COM çağrısı | 8722 | 10176 | +1454 (%16,7) |
 | `Revision` çağrısının payı | — | 1454 çağrı, 1200 ms, çağrı başına 0,275 ms | Çağrı süresinin %7,32'si |
@@ -258,11 +258,11 @@ Yeniden değerlendirme koşulu: bir tüketicinin web servis veya worker servisi 
 
 ## ComSession.Track optimizasyonu
 
-`77d09b8` commit'i. Ölçüm gösterdi ki her wrapper aynı COM nesnesini iki kez izliyordu: taban sınıf genel `AnyObject` görünümü olarak, türetilmiş sınıf kendi arayüzü olarak. İzlenen her referans bir `ComReference`, bir `WeakReference` ve bir GC handle maliyetinde.
+`699d2f9` commit'i. Ölçüm gösterdi ki her wrapper aynı COM nesnesini iki kez izliyordu: taban sınıf genel `AnyObject` görünümü olarak, türetilmiş sınıf kendi arayüzü olarak. İzlenen her referans bir `ComReference`, bir `WeakReference` ve bir GC handle maliyetinde.
 
 Değişiklik: referans COM nesnesini bir kez tutuyor, türetilmiş sınıflar kendi arayüzlerine izlenen değerin cast'iyle ulaşıyor. Cast çalışma zamanının arayüz önbelleğinden geçiyor, ayrı bir izlenen referans gerekmiyor.
 
-| Gösterge | Önce (`46c265d`) | Sonra (`77d09b8`) | Değişim |
+| Gösterge | Önce (`977a3de`) | Sonra (`699d2f9`) | Değişim |
 |---|---|---|---|
 | Tur başına izlenen referans | 8722 | 4361 | **%50 azalma** |
 | Tur sonunda izlenen referans (senaryo A) | 52338 | 26169 | %50 azalma |
@@ -1006,7 +1006,7 @@ Aşağıda yalnızca konuşmada sağlanan IDL'den seçilmiş üyeler var. Tablo 
 | Dispose | Konsolda 249 belge görüldü. Dispose sonrası eski Document.Name erişimi ObjectDisposedException ile reddedildi. Yeniden bağlantı başarılı oldu. Bu test bellek sızıntısı olmadığını kanıtlamaz. |
 | Ölçüm aracı | `--benchmark` modu CATIA B32 üzerinde çalıştı. 1 ısınma ve senaryo başına 10 ölçüm. Senaryo A ve B aynı ağacı üretti, karşılaştırma geçerli. |
 | COM çağrı profili | Aynı ağacı üreten gezginle ölçüldü. Sürenin %99,97'si COM çağrılarında. `Products` çağrısı %46,39 ile en pahalısı. |
-| Oturum referans takibi | Her `GetTree` 8722 referans izlemeye alıyordu. `77d09b8` optimizasyonuyla bu sayı 4361'e indi, ağaç imzası birebir aynı kaldı. |
+| Oturum referans takibi | Her `GetTree` 8722 referans izlemeye alıyordu. `699d2f9` optimizasyonuyla bu sayı 4361'e indi, ağaç imzası birebir aynı kaldı. |
 | Ölçülen bellek | `GetTree` başına 2,32 MB (A) ve 2,59 MB (B) ayrılan yönetilen bellek. Yönetilen yığın ve istemci özel baytları tur tur artmak yerine salındı. Tek başına sızıntı kanıtı değildir. |
 | CATIA process belleği | CNEXT processi canlı oturumun yürütülebilir yolundan çözümlendi ve ayrı sütunlarda ölçüldü. |
 | Belge türü kontrolü | Açık bir CATPart üzerinde koruma yolu doğru şekilde reddedildi. `IsProductDocument()` bir CATPart için False döndü. `IsAssemblyDocument()` uzantıya göre ayırıyor. |

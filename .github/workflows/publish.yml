@@ -17,7 +17,9 @@ permissions:
 jobs:
   publish:
     name: Publish to NuGet
-    runs-on: ubuntu-latest
+    # The library targets net10.0-windows, so the package is built on
+    # the same platform as the build job of the continuous integration.
+    runs-on: windows-latest
     environment:
       name: production
       url: https://www.nuget.org/packages/CadBridge.Catia
@@ -32,6 +34,7 @@ jobs:
 
       - name: Read the version
         id: version
+        shell: bash
         run: |
           version="${{ inputs.version }}"
 
@@ -43,13 +46,10 @@ jobs:
           echo "Publishing $version" >> "$GITHUB_STEP_SUMMARY"
           echo "value=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Build and run the unit tests
-        run: |
-          dotnet build CadBridge.slnx -c Release --nologo
-          dotnet test tests/CadBridge.Catia.UnitTests \
-            -c Release --nologo --no-build
-
+      # The unit tests are not run here. The continuous integration runs
+      # them on every push to the main branch, on the same platform.
       - name: Pack
+        shell: bash
         run: >
           dotnet pack src/CadBridge.Catia
           -c Release
@@ -65,6 +65,7 @@ jobs:
           user: uzansadik
 
       - name: Push the package
+        shell: bash
         run: >
           dotnet nuget push
           artifacts/packages/CadBridge.Catia.${{ steps.version.outputs.value }}.nupkg
@@ -73,6 +74,7 @@ jobs:
           --skip-duplicate
 
       - name: Push the symbols
+        shell: bash
         run: >
           dotnet nuget push
           artifacts/packages/CadBridge.Catia.${{ steps.version.outputs.value }}.snupkg

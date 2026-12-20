@@ -136,6 +136,8 @@ Tüketiciler için önerilen desen, README'de gösterilmiştir: işi kendi STA t
 - [x] Yayınlanabilir belge setini GitHub Pages üzerinden yayımla.
  `docs/` klasörü Jekyll kaynağı oldu, `.github/workflows/pages.yml` işi siteyi her push'ta kurup dağıtıyor. Site `https://uzansadik.github.io/CadBridge/` adresinde, Türkçe sürümü `/tr/` altında. Tema gem'ine bağımlılık bırakıldı; kendi layout'ı ve stil dosyası kullanılıyor. `PROJECT_STATE.md` ve `ROADMAP.md` yayınlanan sitenin parçası değil, depo içinde kalıyor ve dizin sayfalarından mutlak adresle bağlanıyor.
 - [ ] Kullanıcının açık yayın talimatıyla NuGet.org ön sürümünü yayımla. Desteklenen sürümleri gerçek test sonuçlarına göre belirt.
+ Paket hazır: `CadBridge.Catia.0.1.0-alpha.1`, sıfır bağımlılık, DLL + XML dokümantasyonu + README. Paket kimliği nuget.org'da boş. **Trusted publishing** kuruldu: nuget.org'daki politika `uzansadik/CadBridge` + `publish.yml` + `production` ortamını işaret ediyor, depoda `.github/workflows/publish.yml` ve `production` ortamı var. Yayın **elle tetiklenerek** yapılacak (`workflow_dispatch`), API anahtarı gerekmiyor.
+ Kalan: kullanıcının işi elle tetiklemesi ve **Dassault lisans sözleşmesi teyidi** — elle yazılmış arayüz bildirimlerinin dağıtımının kullanıcının lisans sözleşmesiyle uyumlu olduğu hukuki bir sorudur ve teknik olarak varsayılmadı.
 
 ## Bir sonraki agent için ilk görev metni
 

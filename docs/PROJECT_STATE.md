@@ -773,6 +773,40 @@ Kullanıcının dikkat etmesi gerekenler:
 
 Entegrasyon testleri CI'ın hızlı işinden ayrı tutuldu.
 
+### NuGet yayını: trusted publishing
+
+Paket, uzun ömürlü bir API anahtarı olmadan yayımlanıyor. GitHub
+Actions çalıştığında OIDC jetonu üretiyor, nuget.org bu jetonu doğrulayıp
+**bir saat geçerli** geçici bir API anahtarı veriyor ve iş bu anahtarla
+paketi gönderiyor.
+
+nuget.org tarafındaki ayar:
+
+| Alan | Değer |
+|---|---|
+| Publisher | GitHubActions |
+| Repository Owner | uzansadik |
+| Repository | CadBridge |
+| Workflow | publish.yml |
+| Environment | production |
+
+Depoda karşılık gelenler:
+
+- `.github/workflows/publish.yml` — yalnızca `workflow_dispatch` ile elle
+  tetikleniyor, push'ta otomatik yayın yok.
+- GitHub ortamı `production` — OIDC jetonunun `environment` iddiası bunun
+  adını taşıyor, politika ile eşleşmesi için şart.
+- İş adımı `id-token: write` izni istiyor ve `NuGet/login@v1` eylemi
+  geçici anahtarı `NUGET_API_KEY` çıktısı olarak veriyor.
+
+Sürüm, iş açıklamasındaki girdiden geliyor; boş bırakılırsa proje
+dosyasındaki `<Version>` değeri okunuyor. Yayından önce çözüm derleniyor ve
+birim testleri koşuyor.
+
+İlk yayından sonra politika **kalıcı** olarak etkinleşiyor. Politika
+öncesinde geçici olarak etkin başlıyorsa (özel depolarda olduğu gibi) ve
+yedi gün içinde yayın olmazsa kendiliğinden etkisizleşiyor.
+
 ## Ölçümlerin birim sistemi
 
 CATIA'nın analiz değerlerinin birimleri IDL'de yazmıyor. Testler bunu

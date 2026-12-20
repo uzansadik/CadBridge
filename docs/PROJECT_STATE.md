@@ -807,6 +807,15 @@ birim testleri koşuyor.
 öncesinde geçici olarak etkin başlıyorsa (özel depolarda olduğu gibi) ve
 yedi gün içinde yayın olmazsa kendiliğinden etkisizleşiyor.
 
+**Yayın yapıldı.** 20 Aralık 2026'da `0.1.0-alpha.1` sürümü nuget.org'a
+gönderildi; paket ve sembol paketi ikisi de `201 Created` aldı.
+
+İlk deneme Linux koşucusunda başarısız oldu: kütüphane `net10.0-windows`
+hedefliyor ve birim testleri COM'a dokunuyor, Linux koşucusu COM'u
+çağıramıyor. Yayın işi Windows koşucusuna alındı ve test adımı
+kaldırıldı; testler zaten her push'ta Windows'ta çalışan CI işinde
+koşuyor.
+
 ## Ölçümlerin birim sistemi
 
 CATIA'nın analiz değerlerinin birimleri IDL'de yazmıyor. Testler bunu

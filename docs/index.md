@@ -42,10 +42,11 @@ The library addresses two problems:
 ## Project state and roadmap
 
 These two documents are the working notes of the development process and
-track its progress:
+track its progress. They stay in the repository and are not part of the
+published site:
 
-- [Project state](PROJECT_STATE.md)
-- [Roadmap](ROADMAP.md)
+- [Project state](https://github.com/uzansadik/CadBridge/blob/main/docs/PROJECT_STATE.md)
+- [Roadmap](https://github.com/uzansadik/CadBridge/blob/main/docs/ROADMAP.md)
 
 ## Where the code lives
 

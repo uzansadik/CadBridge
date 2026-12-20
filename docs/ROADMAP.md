@@ -43,7 +43,7 @@ Beklenmedik bulgu: `GetTree` düğüm başına yaklaşık 8,7 ms sürüyor. Yön
 
 ### 1. adımda kalan tek doğrulama — tamamlandı
 
-- [x] Aktif belgenin CATPart olması hâlinde ölçümün çıkış koduyla durması uçtan uca denendi. 19 Aralık 2026 02:04'te CATIA'da aktif belge bir CATPart (`CATPart`) yapıldı. `--benchmark` komutu "The active document is not a CATProduct (type 'CATPart')" mesajıyla çıkış kodu 3 verdi. Hiçbir rapor yazılmadı, hiçbir belge değişmedi. Bu deneme sırasında senaryo B'nin korumayı atladığı ve ham `InvalidOperationException` verdiği görüldü; senaryo B de aynı koruma yoluna bağlandı.
+- [x] Aktif belgenin CATPart olması hâlinde ölçümün çıkış koduyla durması uçtan uca denendi. 19 Aralık 2026 02:04'te CATIA'da aktif belge bir CATPart yapıldı. `--benchmark` komutu "The active document is not a CATProduct (type 'CATPart')" mesajıyla çıkış kodu 3 verdi. Hiçbir rapor yazılmadı, hiçbir belge değişmedi. Bu deneme sırasında senaryo B'nin korumayı atladığı ve ham `InvalidOperationException` verdiği görüldü; senaryo B de aynı koruma yoluna bağlandı.
 
 1. adımda açık iş kalmadı. Sıradaki adım 2. adımdır.
 

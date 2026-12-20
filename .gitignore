@@ -23,3 +23,10 @@ oleview/
 
 # Local CAD test data, not part of the repository.
 cad/
+
+# Jekyll build output of the documentation.
+docs/_site/
+docs/.jekyll-cache/
+docs/vendor/
+docs/Gemfile.lock
+docs/.jekyll-metadata

@@ -1,0 +1,5 @@
+source "https://rubygems.org"
+
+# The gem that GitHub Pages itself uses. It pins Jekyll and the
+# plugins to the versions that the service supports.
+gem "github-pages", group: :jekyll_plugins

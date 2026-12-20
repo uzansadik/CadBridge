@@ -923,7 +923,7 @@ SDK'ya `Document.DocumentType` (belge adının uzantısından) ve `Document.IsAs
 
 `Document` sınıfındaki `Path` özelliği `System.IO.Path` tipini gölgeler. Bu yüzden uzantı ayrıştırmasında tam nitelikli `System.IO.Path.GetExtension` kullanılmalıdır.
 
-Uçtan uca doğrulama 19 Aralık 2026 02:04'te yapıldı. CATIA'da aktif belge bir CATPart (`CATPart`) yapıldığında `--benchmark` komutu "The active document is not a CATProduct (type 'CATPart'). Open the assembly to measure and run again." mesajıyla çıkış kodu 3 verdi. Hiçbir rapor yazılmadı ve hiçbir belge değişmedi.
+Uçtan uca doğrulama 19 Aralık 2026 02:04'te yapıldı. CATIA'da aktif belge bir CATPart yapıldığında `--benchmark` komutu "The active document is not a CATProduct (type 'CATPart'). Open the assembly to measure and run again." mesajıyla çıkış kodu 3 verdi. Hiçbir rapor yazılmadı ve hiçbir belge değişmedi.
 
 Bu doğrulama sırasında ikinci bir eksik bulundu: senaryo B koruma yerine doğrudan `AsProductDocument()` çağırıyordu, bu yüzden aktif belge çalışma sırasında değişirse ham bir `InvalidOperationException` ile düşüyordu. Senaryo B artık aynı koruma yolunu kullanıyor ve anlaşılır bir mesaj veriyor.
 

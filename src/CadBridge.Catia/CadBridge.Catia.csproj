@@ -23,7 +23,8 @@
             and its bill of material, the part bodies, the sketches and
             their geometry, the parameters, the relations, the
             constraints, the analysis of a product, the transformation
-            matrices and the viewing and capture of the CATIA windows.
+            matrices, the topology of a body and the three dimensional
+            viewing and capture of the CATIA windows.
 
             The library measures the product tree and reports where the
             time goes, which is useful before any optimization.

@@ -43,10 +43,10 @@ Kütüphane iki temel sorunu çözer:
 ## Proje durumu ve yol haritası
 
 Bu iki belge geliştirme sürecinin iç notlarıdır ve geliştirme ilerlemesini
-tutarlar:
+tutarlar. Depoda kalırlar, yayınlanan sitenin parçası değildirler:
 
-- [Proje durumu](../PROJECT_STATE.md)
-- [Yol haritası](../ROADMAP.md)
+- [Proje durumu](https://github.com/uzansadik/CadBridge/blob/main/docs/PROJECT_STATE.md)
+- [Yol haritası](https://github.com/uzansadik/CadBridge/blob/main/docs/ROADMAP.md)
 
 ## Kod nerede
 

@@ -1,0 +1,36 @@
+title: CadBridge.Catia
+description: >-
+  A strongly typed CATIA V5 automation library for modern .NET
+  applications.
+lang: en
+
+# The site is published from the docs folder of the repository, so the
+# pages land under the name of the repository.
+baseurl: "/CadBridge"
+url: "https://uzansadik.github.io"
+
+theme: jekyll-theme-minima
+
+# The working notes of the development are not part of the published
+# documentation. They stay in the repository.
+exclude:
+  - PROJECT_STATE.md
+  - ROADMAP.md
+  - Gemfile
+  - Gemfile.lock
+  - vendor
+  - .jekyll-cache
+  - _site
+
+# The documents are written for a wide screen and read in order.
+markdown: kramdown
+kramdown:
+  input: GFM
+  syntax_highlighter: rouge
+
+plugins:
+  - jekyll-relative-links
+
+relative_links:
+  enabled: true
+  collections: true

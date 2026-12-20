@@ -244,10 +244,14 @@ var vertices = services.GetSubElements(body, SubElementDimension.Vertex);
 
 `SubElementDimension` counts from zero: `Vertex`, `Edge` and `Face`.
 
-The geometry of a single boundary is a separate step. The `GetBoundary`
-member of a shape collection takes the label of the boundary, and CATIA
-only accepts a form of it that this library does not know yet. The
-`Boundary`, `Face`, `PlanarFace`, `CylindricalFace`, `Edge`,
+The geometry of a single boundary is a separate step, and it is not
+available on CATIA V5 B32. The `GetBoundary` member of a shape
+collection takes the label of the boundary, and CATIA refuses every
+label that was measured. The references that the services return are
+not topology objects either, so they cannot be read as a `Face` or a
+`PlanarFace`.
+
+The `Boundary`, `Face`, `PlanarFace`, `CylindricalFace`, `Edge`,
 `RectilinearEdge` and `Vertex` wrappers are in place for it.
 
 ## Viewing
@@ -339,7 +343,8 @@ a DISPID before adding a member to a COM contract.
 | No async facade | See the threading section above |
 | The product tree carries the revision by default | Opt out with `includeRevision: false` |
 | Live collection enumeration is fragile | If a document is closed while `Documents` is being enumerated, the enumeration fails with the underlying COM error |
-| The part services need a body | `GetSubElements` accepts a body. A shape is rejected with a type mismatch on CATIA V5 B32 |
+| The part services need a body | `GetSubElements` counts the sub elements of a body. A geometric set has no solid and is refused |
+| The geometry of a boundary is not readable | `GetBoundary` refuses every label on CATIA V5 B32 and the references are not topology objects |
 | Windows only | `net10.0-windows`, CATIA is Windows only |
 | A CATIA installation is required | Every operation drives a live CATIA |
 

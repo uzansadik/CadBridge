@@ -5,20 +5,20 @@ using Xunit.Abstractions;
 namespace CadBridge.Catia.IntegrationTests;
 
 /// <summary>
-/// Tests that the part services of a part can be reached against a
-/// live CATIA session. The test only reads.
+/// Tests the enumeration of the sub elements of a body against a live
+/// CATIA session. The test only reads.
 /// </summary>
-public class CatiaTopologyProbeTests
+public class CatiaPartServicesTopologyTests
 {
     private readonly ITestOutputHelper _output;
 
-    public CatiaTopologyProbeTests(ITestOutputHelper output)
+    public CatiaPartServicesTopologyTests(ITestOutputHelper output)
     {
         _output = output;
     }
 
     [Fact]
-    public void PartServices_AreReachedThroughTheNamedAccessor()
+    public void TheBody_ReturnsItsVerticesEdgesAndFaces()
     {
         RunOnStaThread(() =>
         {
@@ -28,11 +28,40 @@ public class CatiaTopologyProbeTests
 
             Assert.NotNull(part);
 
-            var services = part!.PartServices;
+            var body = part!.Bodies.Item(1);
 
-            Assert.NotNull(services);
+            _output.WriteLine($"Body: '{body.Name}'");
 
-            _output.WriteLine("The part services were acquired.");
+            var services = part.PartServices;
+
+            foreach (var dimension in new[]
+            {
+                SubElementDimension.Vertex,
+                SubElementDimension.Edge,
+                SubElementDimension.Face,
+            })
+            {
+                var elements = services.GetSubElements(body, dimension);
+
+                _output.WriteLine(
+                    $"{dimension}: {elements.Count} sub elements");
+
+                int shown = 0;
+
+                foreach (var element in elements)
+                {
+                    if (shown >= 5)
+                    {
+                        _output.WriteLine("  ...");
+
+                        break;
+                    }
+
+                    shown++;
+
+                    _output.WriteLine($"  {element.DisplayName}");
+                }
+            }
         });
     }
 

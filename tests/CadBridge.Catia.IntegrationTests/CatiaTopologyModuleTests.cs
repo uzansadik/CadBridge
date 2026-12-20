@@ -70,7 +70,7 @@ public class CatiaTopologyModuleTests
     }
 
     [Fact]
-    public void TheBox_ReturnsItsBoundariesByLabel()
+    public void TheBox_ReportsTheGenericNamingLabelOfItsFaces()
     {
         RunOnStaThread(() =>
         {
@@ -98,28 +98,15 @@ public class CatiaTopologyModuleTests
 
                 _output.WriteLine($"Label of the first face: '{label}'");
 
-                var boundary = body.Shapes.GetBoundary(label);
+                _output.WriteLine($"Name of the first face: {faces.Item(1).Name}");
 
-                _output.WriteLine($"Boundary: '{boundary.DisplayName}'");
+                // The label is the generic naming label of the
+                // boundary. CATIA V5 B32 refuses it in the
+                // GetBoundary member of the shape collection, so the
+                // boundary itself is not reachable here.
+                Assert.StartsWith("Face of ", label);
 
-                var planar = boundary.AsFace()?.AsPlanarFace();
-
-                if (planar is not null)
-                {
-                    _output.WriteLine(
-                        "Origin: " +
-                        string.Join(", ", planar.GetOrigin()));
-
-                    _output.WriteLine(
-                        "First axis: " +
-                        string.Join(", ", planar.GetFirstAxis()));
-
-                    _output.WriteLine(
-                        "Second axis: " +
-                        string.Join(", ", planar.GetSecondAxis()));
-                }
-
-                Assert.False(string.IsNullOrWhiteSpace(boundary.DisplayName));
+                Assert.Equal("Face", faces.Item(1).Name);
             }
             finally
             {

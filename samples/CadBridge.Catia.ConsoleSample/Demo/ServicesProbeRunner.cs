@@ -117,6 +117,8 @@ internal static class ServicesProbeRunner
                         return ((IComCollection)collected).GetItem(ref index);
                     });
             }
+
+            ProbeLabels(part, body, shapes.Item(1));
         }
         finally
         {
@@ -124,6 +126,135 @@ internal static class ServicesProbeRunner
         }
 
         return 0;
+    }
+
+    private static void ProbeLabels(Part part, Body body, Shape shape)
+    {
+        Console.WriteLine();
+        Console.WriteLine("The labels of the boundaries");
+
+        var services = part.PartServices;
+
+        var faces = services.GetSubElements(
+            body,
+            SubElementDimension.Face);
+
+        if (faces.Count == 0)
+        {
+            Console.WriteLine("  the body has no face");
+
+            return;
+        }
+
+        var reference = faces.Item(1);
+
+        Console.WriteLine($"  display name : {reference.DisplayName}");
+        Console.WriteLine($"  name : {reference.Name}");
+
+        ProbeInterfaces(reference);
+
+        ProbeHybridShapes(part);
+
+        foreach (string label in new[]
+        {
+            "Face",
+            "Face.1",
+            "Edge.1",
+            "Vertex.1",
+            "Face of Pad.1",
+            "the face of Pad.1",
+            "Face1",
+        })
+        {
+            Try(
+                $"CreateReferenceFromName('{label}')",
+                () => part.CreateReferenceFromName(label));
+
+            Try(
+                $"CreateReferenceFromBRepName('{label}')",
+                () => part.CreateReferenceFromBRepName(label, shape));
+
+            Try(
+                $"GetBoundary('{label}')",
+                () => body.Shapes.GetBoundary(label));
+        }
+    }
+
+    private static void ProbeHybridShapes(Part part)
+    {
+        Console.WriteLine();
+        Console.WriteLine("The hybrid shapes of the part");
+
+        var names = new List<string>();
+
+        foreach (var hybrid in part.HybridBodies)
+        {
+            Console.WriteLine($"  hybrid body : '{hybrid.Name}'");
+
+            foreach (var shape in hybrid.HybridShapes)
+            {
+                names.Add(shape.Name);
+
+                Console.WriteLine($"    hybrid shape : '{shape.Name}'");
+            }
+        }
+
+        if (names.Count == 0)
+        {
+            Console.WriteLine("  the part has no hybrid shape");
+
+            return;
+        }
+
+        var hybridShapes = part.HybridBodies.Item(1).HybridShapes;
+
+        foreach (string label in names)
+        {
+            Try(
+                $"the boundary of the hybrid shape '{label}'",
+                () => hybridShapes.GetBoundary(label));
+        }
+    }
+
+    private static void ProbeInterfaces(Reference reference)
+    {
+        Console.WriteLine();
+        Console.WriteLine("The interfaces of the reference");
+
+        object raw = reference.RawCom;
+
+        Console.WriteLine($"  is IComBoundary : {raw is IComBoundary}");
+        Console.WriteLine($"  is IComFace : {raw is IComFace}");
+        Console.WriteLine($"  is IComPlanarFace : {raw is IComPlanarFace}");
+        Console.WriteLine(
+            $"  is IComCylindricalFace : {raw is IComCylindricalFace}");
+        Console.WriteLine($"  is IComEdge : {raw is IComEdge}");
+        Console.WriteLine($"  is IComVertex : {raw is IComVertex}");
+
+        if (raw is IComPlanarFace planar)
+        {
+            Try(
+                "the origin of the planar face",
+                () =>
+                {
+                    object[] buffer = new object[3];
+
+                    planar.GetOrigin(ref buffer);
+
+                    return string.Join(", ", buffer);
+                });
+
+            Try(
+                "the first axis of the planar face",
+                () =>
+                {
+                    object[] buffer = new object[3];
+
+                    planar.GetFirstAxis(ref buffer);
+
+                    return string.Join(", ", buffer);
+                });
+        }
     }
 
     private static void Try(string name, Func<object?> call)

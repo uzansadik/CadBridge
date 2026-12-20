@@ -4,7 +4,7 @@ Kütüphanenin iki test projesi ve farklı işleri var.
 
 | Proje | CATIA gerekir mi | Adet | Amacı |
 |---|---|---|---|
-| `tests/CadBridge.Catia.UnitTests` | Hayır | 52 | Yaşam döngüsü kuralları, hata sözleşmesi, ağaç özeti, gruplama kuralı, görüntüleme ve topoloji marshalling'i |
+| `tests/CadBridge.Catia.UnitTests` | Hayır | 63 | Yaşam döngüsü kuralları, hata sözleşmesi, ağaç özeti, gruplama kuralı, görüntüleme ve topoloji marshalling'i |
 | `tests/CadBridge.Catia.IntegrationTests` | Evet | 37 | Canlı oturuma karşı gerçek davranış |
 
 ## Birim testleri

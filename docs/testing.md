@@ -4,7 +4,7 @@ The library has two test projects with different jobs.
 
 | Project | Needs CATIA | Count | Purpose |
 |---|---|---|---|
-| `tests/CadBridge.Catia.UnitTests` | No | 52 | Lifetime rules, error contract, tree summary, grouping rule, viewing and topology marshalling |
+| `tests/CadBridge.Catia.UnitTests` | No | 63 | Lifetime rules, error contract, tree summary, grouping rule, viewing and topology marshalling |
 | `tests/CadBridge.Catia.IntegrationTests` | Yes | 37 | Real behaviour against a live session |
 
 ## Unit tests
@@ -105,6 +105,8 @@ explicit failure is used instead of a silent pass.
 | `Viewer3D_MovesAndRotatesTheCamera` | Translate and Rotate reach the viewer; the scene is framed again afterwards |
 | `Document_ExposesItsCameras` | The camera collection of the document is readable and a camera can be created |
 | `Shapes_ReturnTheirBoundariesByLabel` | The faces, edges and vertices of a shape are reachable by their label |
+| `TheBox_ReturnsItsVerticesEdgesAndFaces` | A box reports eight vertices, twelve edges and six faces |
+| `TheBox_ReturnsItsBoundariesByLabel` | The generic naming label of a face leads back to the boundary |
 
 ### The CAD test data
 

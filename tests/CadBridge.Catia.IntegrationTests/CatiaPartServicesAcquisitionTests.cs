@@ -5,20 +5,20 @@ using Xunit.Abstractions;
 namespace CadBridge.Catia.IntegrationTests;
 
 /// <summary>
-/// Tests the enumeration of the sub elements of a body against a live
-/// CATIA session. The test only reads.
+/// Tests that the part services of a part can be reached against a
+/// live CATIA session. The test only reads.
 /// </summary>
-public class CatiaPartServicesProbeTests
+public class CatiaPartServicesAcquisitionTests
 {
     private readonly ITestOutputHelper _output;
 
-    public CatiaPartServicesProbeTests(ITestOutputHelper output)
+    public CatiaPartServicesAcquisitionTests(ITestOutputHelper output)
     {
         _output = output;
     }
 
     [Fact]
-    public void TheBody_ReturnsItsVerticesEdgesAndFaces()
+    public void PartServices_AreReachedThroughTheNamedAccessor()
     {
         RunOnStaThread(() =>
         {
@@ -28,40 +28,11 @@ public class CatiaPartServicesProbeTests
 
             Assert.NotNull(part);
 
-            var body = part!.Bodies.Item(1);
+            var services = part!.PartServices;
 
-            _output.WriteLine($"Body: '{body.Name}'");
+            Assert.NotNull(services);
 
-            var services = part.PartServices;
-
-            foreach (var dimension in new[]
-            {
-                SubElementDimension.Vertex,
-                SubElementDimension.Edge,
-                SubElementDimension.Face,
-            })
-            {
-                var elements = services.GetSubElements(body, dimension);
-
-                _output.WriteLine(
-                    $"{dimension}: {elements.Count} sub elements");
-
-                int shown = 0;
-
-                foreach (var element in elements)
-                {
-                    if (shown >= 5)
-                    {
-                        _output.WriteLine("  ...");
-
-                        break;
-                    }
-
-                    shown++;
-
-                    _output.WriteLine($"  {element.DisplayName}");
-                }
-            }
+            _output.WriteLine("The part services were acquired.");
         });
     }
 

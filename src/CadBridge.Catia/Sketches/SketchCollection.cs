@@ -49,6 +49,10 @@ public sealed class SketchCollection : CatiaCollection<Sketch>
     /// <exception cref="InvalidOperationException">
     /// CATIA did not return a boundary for the label.
     /// </exception>
+    /// <remarks>
+    /// CATIA V5 B32 refuses every label that was measured. The call
+    /// reaches CATIA and fails with <c>E_FAIL</c>.
+    /// </remarks>
     public Boundary GetBoundary(string label)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(label);

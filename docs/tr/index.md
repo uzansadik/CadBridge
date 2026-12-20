@@ -68,5 +68,5 @@ tutarlar:
 | Lisans | MIT |
 | Ölçülen ağaç okuma süresi | 1454 düğümlük bir montajda medyan 12,7 s ile 17,0 s arasında |
 | Sürenin dağılımı | %99,97'si CATIA'nın IDispatch işlemlerinde |
-| Birim testi | 61 |
+| Birim testi | 63 |
 | Entegrasyon testi | 40 |

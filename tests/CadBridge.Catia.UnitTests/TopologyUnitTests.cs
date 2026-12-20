@@ -93,6 +93,42 @@ public class TopologyUnitTests
     }
 
     [Fact]
+    public void HybridShapes_ReturnTheirBoundaryByLabel()
+    {
+        StaTestRunner.Run(() =>
+        {
+            using var session = new ComSession();
+
+            var shapes = new HybridShapeCollection(
+                session,
+                new FakeComHybridShapes());
+
+            var boundary = shapes.GetBoundary("Edge1");
+
+            Assert.Equal("Edge1", boundary.DisplayName);
+        });
+    }
+
+    [Fact]
+    public void HybridShapes_RejectAnEmptyLabel()
+    {
+        StaTestRunner.Run(() =>
+        {
+            using var session = new ComSession();
+
+            var shapes = new HybridShapeCollection(
+                session,
+                new FakeComHybridShapes());
+
+            Assert.Throws<ArgumentNullException>(
+                () => shapes.GetBoundary(null!));
+
+            Assert.Throws<ArgumentException>(
+                () => shapes.GetBoundary("  "));
+        });
+    }
+
+    [Fact]
     public void Boundary_ComposesWithAnotherBoundary()
     {
         StaTestRunner.Run(() =>

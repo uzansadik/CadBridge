@@ -245,11 +245,13 @@ var vertices = services.GetSubElements(body, SubElementDimension.Vertex);
 
 `SubElementDimension` sıfırdan başlar: `Vertex`, `Edge` ve `Face`.
 
-Tek bir sınırın geometrisi ayrı bir adım. Şekil koleksiyonunun
-`GetBoundary` üyesi sınırın etiketini alıyor ve CATIA yalnızca bu
-kütüphanenin henüz bilmediği bir biçimini kabul ediyor. `Boundary`, `Face`,
-`PlanarFace`, `CylindricalFace`, `Edge`, `RectilinearEdge` ve `Vertex`
-sarmalayıcıları bunun için hazır.
+Tek bir sınırın geometrisi ayrı bir adım ve CATIA V5 B32'de **yok**. Şekil
+koleksiyonunun `GetBoundary` üyesi sınırın etiketini alıyor ve CATIA
+ölçülen bütün etiketleri reddediyor. Servislerin döndürdüğü referanslar da
+topoloji nesnesi değil; yani `Face` ya da `PlanarFace` olarak okunamıyorlar.
+
+`Boundary`, `Face`, `PlanarFace`, `CylindricalFace`, `Edge`,
+`RectilinearEdge` ve `Vertex` sarmalayıcıları bunun için hazır.
 
 ## Görüntüleme
 
@@ -341,7 +343,8 @@ DISPID aramak için önerilen yoldur.
 | Async katman yok | Yukarıdaki thread bölümüne bakın |
 | Ağaç varsayılan olarak revizyonu taşır | `includeRevision: false` ile kapatılır |
 | Canlı koleksiyon sıralaması kırılgan | Belgeler `Documents` sıralanırken kapatılırsa sıralama alttaki COM hatasıyla başarısız olur |
-| Parça servisleri bir gövde istiyor | `GetSubElements` bir gövde kabul ediyor. Şekil CATIA V5 B32'de tip uyuşmazlığıyla reddediliyor |
+| Parça servisleri bir gövde istiyor | `GetSubElements` bir gövdenin alt elemanlarını sayıyor. Geometrical Set'in katı yok ve reddediliyor |
+| Sınırın geometrisi okunamıyor | `GetBoundary` CATIA V5 B32'de bütün etiketleri reddediyor ve referanslar topoloji nesnesi değil |
 | Yalnızca Windows | `net10.0-windows`, CATIA da yalnızca Windows'ta çalışır |
 | CATIA kurulumu gerekir | Her işlem canlı bir CATIA oturumunu sürer |
 

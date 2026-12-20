@@ -26,6 +26,29 @@ internal sealed class FakeComShapes : IComShapes, IComCollection
 }
 
 /// <summary>
+/// A managed stand in for the hybrid shapes of a hybrid body.
+/// </summary>
+internal sealed class FakeComHybridShapes : IComHybridShapes, IComCollection
+{
+    public int Count => 1;
+
+    public string Name => "Hybrid shapes";
+
+    public IComApplication Application => throw new NotSupportedException();
+
+    public object Parent => throw new NotSupportedException();
+
+    public object GetItem(ref string idName) =>
+        throw new NotSupportedException();
+
+    public IComHybridShape Item(ref object index) =>
+        throw new NotSupportedException();
+
+    public IComBoundary GetBoundary(ref string label) =>
+        new FakeComPlanarFace(label);
+}
+
+/// <summary>
 /// A managed stand in for a planar face of a shape.
 /// </summary>
 internal sealed class FakeComPlanarFace :

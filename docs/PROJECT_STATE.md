@@ -476,22 +476,49 @@ Doğru sıra: `GetSubElements` → `Reference.DisplayName` → `GetBoundary`.
 
 ### Canlı CATIA B32'de ölçülen sonuç
 
-20 Aralık 2026'da, hazırlanan `Box.CATPart` üzerinde ölçüldü.
+20 Aralık 2026'da, hazırlanan üç parça üzerinde ölçüldü.
 
 | İşlem | Sonuç |
 |---|---|
 | `GetItem("CATPartServices")` | Servis nesnesi elde edildi |
 | `GetItem` bilinmeyen ad | `NotImplementedException` — "The method GetItem failed" |
 | `CreateReferenceFromGeometry(shape)` | Çalışıyor, `DisplayName` = şeklin adı |
-| `GetSubElements(gövde, Vertex)` | **8** (kutu) |
-| `GetSubElements(gövde, Edge)` | **12** (kutu) |
-| `GetSubElements(gövde, Face)` | **6** (kutu) |
 | `GetSubElements(şekil, boyut)` | Çalışıyor, gövdeyle aynı sayılar |
-| `Reference.DisplayName` | "Vertex of Pad.1", "Edge of Pad.1", "Face of Pad.1" |
-| `GetBoundary("Face of Pad.1")` | E_FAIL (0x80004005) |
-| `CreateReferenceFromBRepName("Face of Pad.1", shape)` | `ArgumentException` |
+| `Collection.GetItem("1")` | `NotImplementedException` — üye uygulanmamış |
 
-**Sayılar kutu geometrisiyle birebir tutuyor:** 8 köşe, 12 kenar, 6 yüz.
+`Box.CATPart` üzerinde, kutu geometrisiyle birebir:
+
+| Boyut | `duplicates: false` | `duplicates: true` |
+|---|---|---|
+| Vertex | **8** | 8 |
+| Edge | **12** | 12 |
+| Face | **6** | 6 |
+
+`Cylinder.CATPart` üzerinde:
+
+| Boyut | `duplicates: false` | `duplicates: true` |
+|---|---|---|
+| Vertex | 0 | 0 |
+| Edge | 2 | **4** |
+| Face | 3 | **4** |
+
+**`duplicates` sayıyı değiştiriyor.** Yardım dosyası bunu "aynı etiketi ve
+seçen özelliği paylaşan öğeler" diye açıklıyor; yani `true` iken bir
+kenarın iki komşu yüz tarafından iki kez sayılabiliyor.
+
+`SketchPlane.CATPart` (Geometrical Set) üzerinde `GetSubElements`
+`ArgumentException` ile reddediliyor: "The method GetSubElements failed".
+Servis katı bir gövde istiyor.
+
+### Referansın iki adı
+
+| | Değer |
+|---|---|
+| `Reference.DisplayName` | "Face of Pad.1" |
+| `Reference.Name` | "Face" |
+
+`Name`, `AnyObject` üzerinden gelen kısa addır; `DisplayName` ise özelliği
+belirten genel adlandırma etiketidir.
 
 ### İki marshalling kısıtı
 
@@ -514,22 +541,48 @@ Bu yüzden `Item` üyesi erken bağlı bir arayüzle çağrılamıyor. SDK'da
 `Interop/LateBound.cs` yardımcısı üyeyi **adıyla** çağırıyor; CATIA
 tarafında çağrı yine DISPID üzerinden gidiyor, sadece üyenin adıyla
 bulunuyor. Public API strongly typed kaldı; sadece bu tek yer adla
-çağırıyor.
+çağırıyor. `Collection.GetItem` ise bu nesnede hiç uygulanmamış.
 
-### `GetBoundary` etiketi hâlâ bilinmiyor
+### Sınırın geometrisi okunamıyor
 
-Yardım dosyası etiketin `Reference.DisplayName` olduğunu söylüyor, ama
-`"Face of Pad.1"` reddediliyor (E_FAIL). BRep adı biçimi CATIA'nın kendi
-makrolarında görünüyor:
+`GetSubElements` yüzleri, kenarları ve köşeleri **sayıyor ve adlandırıyor**,
+ama döndürdüğü referanslar **topoloji nesnesi değil**. Ölçülen QI sonuçları:
+
+| Arayüz | Sonuç |
+|---|---|
+| `Boundary` (58B6ADE0) | False |
+| `Face` (0DD02330) | False |
+| `PlanarFace` (1B7551D0) | False |
+| `CylindricalFace` (29A45170) | False |
+| `Edge` (24E09FB0) | False |
+| `Vertex` (48CB0EE0) | False |
+
+Hiçbiri desteklenmiyor. Yani `PlanarFace.GetOrigin` gibi üyeler bu
+referanslar üzerinden **erişilemez**.
+
+`GetBoundary` yolu da ölçülen bütün etiketlerde başarısız (E_FAIL,
+0x80004005): `"Face1"`, `"Edge1"`, `"Vertex1"`, `"Face"`, `"Face.1"`,
+`"Edge.1"`, `"Vertex.1"`, `"Pad.1"`, `"Face of Pad.1"`,
+`"the face of Pad.1"`, `"face of pad.1"`, `"Face1 of Pad.1"`.
+`CreateReferenceFromName` E_FAIL, `CreateReferenceFromBRepName`
+`ArgumentException` veriyor.
+
+Üçü de CATIA'nın **GenericNaming** servisine bağlı ve üçü de aynı sonucu
+veriyor. CATIA V5 B32 kurulumunda bu servis çalışmıyor gibi görünüyor.
+Yardım dosyasının gösterdiği BRep adı biçimi de elle üretilemiyor:
 
 ```
 REdge:(Edge:(Face:(Brp:(Pad.1;0:(Brp:(Sketch.1;1)));None:());Face:(Brp:(Pad.1;0:(Brp:(Sketch.1;2)));None:());None:(Limits1:();Limits2:()));WithTemporaryBody;WithoutBuildError;WithSelectingFeatureSupport)
 ```
 
-Bu, `CreateReferenceFromBRepName` için gereken BRep adı. Elle üretilemez;
-CATIA'nın ürettiği bir dize. `GetBoundary`nin beklediği etiketin bu biçimde
-olup olmadığı henüz ölçülmedi. Bir sonraki deneme `SketchPlane.CATPart`
-(Geometrical Set) üzerinde yapılacak.
+Bu, `CreateReferenceFromBRepName` için gereken ad; CATIA'nın kendi
+makrolarında geçiyor, üretmek için geometri bilgisi gerekiyor.
+
+**Sonuç:** sınırın **sayımı ve adı** okunabiliyor, sınırın **geometrisi**
+okunamıyor. `Boundary`, `Face`, `PlanarFace`, `CylindricalFace`, `Edge`,
+`RectilinearEdge` ve `Vertex` sarmalayıcıları hazır; bir etiket biçimi
+bulunduğunda ya da CATIA'nın GenericNaming servisi çalıştığında
+devreye girecekler.
 
 ### Üç boyutlu görüntüleme canlı doğrulaması
 

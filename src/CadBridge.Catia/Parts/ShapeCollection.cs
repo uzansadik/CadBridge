@@ -66,6 +66,13 @@ public sealed class ShapeCollection : CatiaCollection<Shape>
     /// <exception cref="InvalidOperationException">
     /// CATIA did not return a boundary for the label.
     /// </exception>
+    /// <remarks>
+    /// CATIA V5 B32 refuses every label that was measured, including
+    /// the generic naming label of a boundary and the plain names. The
+    /// call reaches CATIA and fails with <c>E_FAIL</c>. The members of
+    /// the part services, which enumerate the boundaries of a body,
+    /// work on the same version.
+    /// </remarks>
     public Boundary GetBoundary(string label)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(label);

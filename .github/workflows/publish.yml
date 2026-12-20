@@ -1,0 +1,81 @@
+name: Publish the package
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: >-
+          The version to publish. Leave it empty to use the version of
+          the project file.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Publish to NuGet
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://www.nuget.org/packages/CadBridge.Catia
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Read the version
+        id: version
+        run: |
+          version="${{ inputs.version }}"
+
+          if [ -z "$version" ]; then
+            version=$(grep -oPm1 '(?<=<Version>)[^<]+' \
+              src/CadBridge.Catia/CadBridge.Catia.csproj)
+          fi
+
+          echo "Publishing $version" >> "$GITHUB_STEP_SUMMARY"
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build and run the unit tests
+        run: |
+          dotnet build CadBridge.slnx -c Release --nologo
+          dotnet test tests/CadBridge.Catia.UnitTests \
+            -c Release --nologo --no-build
+
+      - name: Pack
+        run: >
+          dotnet pack src/CadBridge.Catia
+          -c Release
+          -o artifacts/packages
+          -p:Version=${{ steps.version.outputs.value }}
+
+      # The short-lived key is valid for one hour, so it is taken
+      # right before the push.
+      - name: Get a short-lived NuGet key
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: uzansadik
+
+      - name: Push the package
+        run: >
+          dotnet nuget push
+          artifacts/packages/CadBridge.Catia.${{ steps.version.outputs.value }}.nupkg
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate
+
+      - name: Push the symbols
+        run: >
+          dotnet nuget push
+          artifacts/packages/CadBridge.Catia.${{ steps.version.outputs.value }}.snupkg
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+          --source https://api.nuget.org/v3/index.json
+          --no-symbols

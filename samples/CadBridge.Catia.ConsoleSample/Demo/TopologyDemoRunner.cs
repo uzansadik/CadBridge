@@ -12,7 +12,12 @@ namespace CadBridge.Catia.ConsoleSample.Demo;
 /// </summary>
 internal static class TopologyDemoRunner
 {
-    private const string BoxFile = "Box.CATPart";
+    private static readonly string[] Files =
+    {
+        "Box.CATPart",
+        "Cylinder.CATPart",
+        "SketchPlane.CATPart",
+    };
 
     internal static int Run()
     {
@@ -25,42 +30,51 @@ internal static class TopologyDemoRunner
         Console.WriteLine("Session");
         Console.WriteLine($"  CATIA : {catia.Caption}");
 
-        Document? opened = null;
+        int visited = 0;
 
-        try
+        foreach (string file in Files)
         {
-            if (TestDataLocator.Has(BoxFile))
-            {
-                opened = catia.Documents.Open(
-                    TestDataLocator.PathOf(BoxFile));
-
-                Console.WriteLine(
-                    $"  Opened : {Path.GetFileName(opened.FullName)}");
-            }
-
-            var part = FindOpenPart(catia);
-
-            if (part is null)
+            if (!TestDataLocator.Has(file))
             {
                 Console.WriteLine();
-                Console.WriteLine("There is no open CATPart document.");
+                Console.WriteLine($"{file} is not in the test data folder.");
 
-                return 3;
+                continue;
             }
 
-            return Tour(part);
+            Console.WriteLine();
+            Console.WriteLine(new string('-', 40));
+            Console.WriteLine(file);
+
+            Document opened = catia.Documents.Open(
+                TestDataLocator.PathOf(file));
+
+            try
+            {
+                visited++;
+
+                var part = opened.AsPartDocument().Part;
+
+                Tour(part);
+            }
+            catch (Exception exception)
+            {
+                Console.WriteLine($"  failed : {Describe(exception)}");
+            }
+            finally
+            {
+                opened.Close();
+            }
         }
-        finally
-        {
-            opened?.Close();
-        }
+
+        return visited > 0 ? 0 : 3;
     }
 
     private static int Tour(Part part)
     {
         var bodies = part.Bodies;
 
-        Console.WriteLine($"  Part : {bodies.Count} bodies");
+        Console.WriteLine($"  Bodies : {bodies.Count}");
 
         if (bodies.Count == 0)
         {
@@ -97,31 +111,39 @@ internal static class TopologyDemoRunner
             Console.WriteLine();
             Console.WriteLine($"{dimension}");
 
-            try
+            foreach (bool duplicates in new[] { false, true })
             {
-                var elements = services.GetSubElements(body, dimension);
+                Console.WriteLine($"  duplicates {duplicates}");
 
-                Console.WriteLine($"  count : {elements.Count}");
-
-                int shown = 0;
-
-                foreach (var element in elements)
+                try
                 {
-                    if (shown >= 5)
+                    var elements = services.GetSubElements(
+                        body,
+                        dimension,
+                        duplicates);
+
+                    Console.WriteLine($"    count : {elements.Count}");
+
+                    int shown = 0;
+
+                    foreach (var element in elements)
                     {
-                        Console.WriteLine("  ...");
+                        if (shown >= 8)
+                        {
+                            Console.WriteLine("    ...");
 
-                        break;
+                            break;
+                        }
+
+                        shown++;
+
+                        Console.WriteLine($"    {element.DisplayName}");
                     }
-
-                    shown++;
-
-                    Console.WriteLine($"  {element.DisplayName}");
                 }
-            }
-            catch (Exception exception)
-            {
-                Console.WriteLine($"  failed : {Describe(exception)}");
+                catch (Exception exception)
+                {
+                    Console.WriteLine($"    failed : {Describe(exception)}");
+                }
             }
         }
 
@@ -142,44 +164,65 @@ internal static class TopologyDemoRunner
 
             Console.WriteLine($"  is a boundary : {boundary is not null}");
 
-            if (boundary is null)
+            if (boundary is not null)
             {
-                return 0;
-            }
+                var planar = boundary.AsFace()?.AsPlanarFace();
 
-            var planar = boundary.AsFace()?.AsPlanarFace();
+                if (planar is not null)
+                {
+                    Console.WriteLine(
+                        "  origin : " +
+                        string.Join(", ", planar.GetOrigin()));
 
-            if (planar is not null)
-            {
-                Console.WriteLine(
-                    "  origin : " +
-                    string.Join(", ", planar.GetOrigin()));
+                    Console.WriteLine(
+                        "  first axis : " +
+                        string.Join(", ", planar.GetFirstAxis()));
 
-                Console.WriteLine(
-                    "  first axis : " +
-                    string.Join(", ", planar.GetFirstAxis()));
+                    Console.WriteLine(
+                        "  second axis : " +
+                        string.Join(", ", planar.GetSecondAxis()));
+                }
 
-                Console.WriteLine(
-                    "  second axis : " +
-                    string.Join(", ", planar.GetSecondAxis()));
-            }
+                var cylindrical = boundary.AsFace()?.AsCylindricalFace();
 
-            var cylindrical = boundary.AsFace()?.AsCylindricalFace();
+                if (cylindrical is not null)
+                {
+                    Console.WriteLine(
+                        "  origin : " +
+                        string.Join(", ", cylindrical.GetOrigin()));
 
-            if (cylindrical is not null)
-            {
-                Console.WriteLine(
-                    "  origin : " +
-                    string.Join(", ", cylindrical.GetOrigin()));
-
-                Console.WriteLine(
-                    "  direction : " +
-                    string.Join(", ", cylindrical.GetDirection()));
+                    Console.WriteLine(
+                        "  direction : " +
+                        string.Join(", ", cylindrical.GetDirection()));
+                }
             }
         }
         catch (Exception exception)
         {
             Console.WriteLine($"  failed : {Describe(exception)}");
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("The labels the shape collection accepts");
+
+        foreach (string label in new[]
+        {
+            "Face1", "Edge1", "Vertex1",
+            "Face of Pad.1", "the face of Pad.1",
+        })
+        {
+            try
+            {
+                var found = body.Shapes.GetBoundary(label);
+
+                Console.WriteLine(
+                    $"  '{label}' -> {found.DisplayName}");
+            }
+            catch (Exception exception)
+            {
+                Console.WriteLine(
+                    $"  '{label}' -> {Describe(exception)}");
+            }
         }
 
         return 0;

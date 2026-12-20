@@ -67,5 +67,5 @@ track its progress:
 | License | MIT |
 | Measured tree read | Median 12.7 s to 17.0 s for an assembly of 1454 nodes |
 | Where the time goes | 99.97 % inside CATIA's IDispatch calls |
-| Unit tests | 52 |
-| Integration tests | 37 |
+| Unit tests | 61 |
+| Integration tests | 40 |

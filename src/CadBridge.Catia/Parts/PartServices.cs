@@ -31,8 +31,11 @@ public enum SubElementDimension
 /// <para>
 /// Every returned item is a <see cref="Reference"/>. Its
 /// <see cref="Reference.DisplayName"/> carries the generic naming
-/// label of the boundary. That label is the one the
-/// <c>GetBoundary</c> member of a shape collection expects.
+/// label of the boundary, for example "Face of Pad.1".
+/// </para>
+/// <para>
+/// The method works with a body and with a shape. Both report the
+/// same counts on CATIA V5 B32.
 /// </para>
 /// </remarks>
 public sealed class PartServices

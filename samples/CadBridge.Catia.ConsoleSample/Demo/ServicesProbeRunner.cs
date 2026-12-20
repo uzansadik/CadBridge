@@ -107,6 +107,15 @@ internal static class ServicesProbeRunner
                 Try(
                     "the count through the collection",
                     () => ((IComCollection)collected).Count);
+
+                Try(
+                    "the item by name of the collection",
+                    () =>
+                    {
+                        string index = "1";
+
+                        return ((IComCollection)collected).GetItem(ref index);
+                    });
             }
         }
         finally

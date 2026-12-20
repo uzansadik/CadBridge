@@ -34,11 +34,17 @@
 
             Product tree reading with a stable summary and a grouped
             bill of material, product metadata, part bodies, sketches,
-            parameters, relations, constraints, analysis, positions and
-            window capture.
+            parameters, relations, constraints, analysis, positions,
+            the three dimensional viewer with its cameras and viewpoints,
+            and window capture.
 
-            Known issue: the part services that read the topology of a
-            shape fail with a server fault on CATIA V5 B32.
+            The part services count and name the faces, the edges and
+            the vertices of a body, and a boundary can be referenced by
+            its BRep name.
+
+            Known issue: CATIA V5 B32 refuses every label of the
+            GetBoundary member, so the geometry of a single boundary is
+            not readable on that version.
         </PackageReleaseNotes>
 
         <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>

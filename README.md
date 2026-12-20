@@ -77,8 +77,9 @@ work on a dedicated STA thread and keep only the managed snapshot outside it.
 
 ## Documentation
 
-The full documentation is under [docs/](docs/index.md), with a
-[Türkçe sürümü](docs/tr/index.md).
+The full documentation is published at
+**[uzansadik.github.io/CadBridge](https://uzansadik.github.io/CadBridge)**,
+with a [Türkçe sürümü](https://uzansadik.github.io/CadBridge/tr/).
 
 | Document | Contents |
 |---|---|

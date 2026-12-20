@@ -1,3 +1,7 @@
+---
+lang: tr
+---
+
 # Yaşam döngüsü ve hatalar
 
 ## Yaşam döngüsü kuralları

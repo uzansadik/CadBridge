@@ -1,3 +1,7 @@
+---
+lang: tr
+---
+
 # Ürün ağacı ve BOM
 
 ## Neden anlık görüntü

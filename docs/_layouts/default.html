@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="{{ page.lang | default: site.lang | default: 'en' }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% if page.title %}{{ page.title }} · {% endif %}{{ site.title }}</title>
+    <meta name="description" content="{{ site.description }}">
+    <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}">
+  </head>
+  <body>
+    <header class="site">
+      <div class="bar">
+        <a class="title" href="{{ '/' | relative_url }}">{{ site.title }}</a>
+        <nav>
+          {% if page.lang == 'tr' %}
+            <a href="{{ '/' | relative_url }}">English</a>
+          {% else %}
+            <a href="{{ '/tr/' | relative_url }}">Türkçe</a>
+          {% endif %}
+          <a href="https://github.com/uzansadik/CadBridge">Repository</a>
+          <a href="https://www.nuget.org/packages/CadBridge.Catia">NuGet</a>
+        </nav>
+      </div>
+      {% unless page.hide_description %}
+        <p class="tagline">{{ site.description }}</p>
+      {% endunless %}
+    </header>
+
+    <main>
+      {{ content }}
+    </main>
+
+    <footer>
+      <p>
+        MIT licensed. CATIA is a product of Dassault Systemes and is not
+        covered by this license.
+      </p>
+    </footer>
+  </body>
+</html>

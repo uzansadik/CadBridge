@@ -1,3 +1,7 @@
+---
+lang: tr
+---
+
 # Kullanım rehberi
 
 ## Hızlı başlangıç

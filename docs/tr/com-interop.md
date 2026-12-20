@@ -1,3 +1,7 @@
+---
+lang: tr
+---
+
 # COM katmanı
 
 ## CATIA'nın otomasyon modeli

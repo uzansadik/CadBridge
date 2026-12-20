@@ -1,3 +1,7 @@
+---
+lang: tr
+---
+
 # Genel bakış
 
 ## Sorun

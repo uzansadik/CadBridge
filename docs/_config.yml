@@ -9,7 +9,10 @@ lang: en
 baseurl: "/CadBridge"
 url: "https://uzansadik.github.io"
 
-theme: jekyll-theme-minima
+theme: null
+
+# The layout and the style sheet live in the folder, so the site does
+# not depend on a theme gem.
 
 # The working notes of the development are not part of the published
 # documentation. They stay in the repository.

@@ -1,3 +1,7 @@
+---
+lang: tr
+---
+
 # CadBridge.Catia Belgeleri
 
 Bu klasör, CadBridge.Catia kütüphanesinin ne yaptığını, nasıl çalıştığını

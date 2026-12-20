@@ -1,3 +1,7 @@
+---
+lang: tr
+---
+
 # Test stratejisi
 
 Kütüphanenin iki test projesi ve farklı işleri var.

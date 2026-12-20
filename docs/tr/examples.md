@@ -1,3 +1,7 @@
+---
+lang: tr
+---
+
 # Kullanım örnekleri
 
 Bu belgedeki örnekler kopyalanıp doğrudan çalıştırılabilir. Çıktılar

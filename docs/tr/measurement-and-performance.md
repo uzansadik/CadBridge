@@ -1,3 +1,7 @@
+---
+lang: tr
+---
+
 # Ölçüm ve performans
 
 ## Neden önce ölçmek

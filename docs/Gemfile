@@ -3,7 +3,3 @@ source "https://rubygems.org"
 # The gem that GitHub Pages itself uses. It pins Jekyll and the
 # plugins to the versions that the service supports.
 gem "github-pages", group: :jekyll_plugins
-
-# The theme is a development dependency of the meta gem, so it is
-# named here to make sure it is installed.
-gem "jekyll-theme-minima"

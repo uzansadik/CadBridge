@@ -66,6 +66,11 @@ internal sealed class BenchmarkOptions
     internal bool ProbesServices { get; init; }
 
     /// <summary>
+    /// Gets whether the write demo runs.
+    /// </summary>
+    internal bool RunsWriteDemo { get; init; }
+
+    /// <summary>
     /// Gets the path of the type library to inspect.
     /// It is null when the type library mode does not run.
     /// </summary>

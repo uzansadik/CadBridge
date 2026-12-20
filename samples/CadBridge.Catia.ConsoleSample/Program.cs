@@ -58,6 +58,11 @@ internal static class Program
                 return ServicesProbeRunner.Run();
             }
 
+            if (options.RunsWriteDemo)
+            {
+                return WriteDemoRunner.Run();
+            }
+
             if (options.ProbeMember is not null)
             {
                 DispatchProbe.Run(options.ProbeMember);

@@ -21,6 +21,8 @@ internal static class BenchmarkCommandLine
         "      --demo-topology    Runs the read only topology demo.\n" +
         "      --probe-services   Probes the calling conventions of the\n" +
         "                         part services.\n" +
+        "      --demo-write       Creates a feature in a temporary copy\n" +
+        "                         of a test part.\n" +
         "\n" +
         "Options:\n" +
         "  -i, --iterations <n>        Measured rounds per scenario (default: 10).\n" +
@@ -51,7 +53,7 @@ internal static class BenchmarkCommandLine
             argument is "--benchmark" or "-b" or "--profile"
                 or "--probe-documents" or "--type-lib" or "--demo"
                 or "--demo-viewing" or "--demo-topology"
-                or "--probe-services"
+                or "--probe-services" or "--demo-write"
                 or "--probe-member");
     }
 
@@ -79,6 +81,7 @@ internal static class BenchmarkCommandLine
         bool runsViewingDemo = false;
         bool runsTopologyDemo = false;
         bool probesServices = false;
+        bool runsWriteDemo = false;
         bool activatesNonProductDocument = false;
         string? typeLibraryPath = null;
         string? interfaceName = null;
@@ -119,6 +122,10 @@ internal static class BenchmarkCommandLine
 
                 case "--probe-services":
                     probesServices = true;
+                    break;
+
+                case "--demo-write":
+                    runsWriteDemo = true;
                     break;
 
                 case "--activate":
@@ -287,6 +294,7 @@ internal static class BenchmarkCommandLine
             RunsViewingDemo = runsViewingDemo,
             RunsTopologyDemo = runsTopologyDemo,
             ProbesServices = probesServices,
+            RunsWriteDemo = runsWriteDemo,
             ActivatesNonProductDocument = activatesNonProductDocument,
             TypeLibraryPath = typeLibraryPath,
             InterfaceName = interfaceName,
